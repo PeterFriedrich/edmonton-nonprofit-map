@@ -24,7 +24,7 @@ the lines that pass.
 
 ### Later
 
-- [ ] **Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Needs name matching between the two sources.
+- [ ] **Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
 - [ ] **Geographic view** as a secondary view.
 - [ ] **Other directories** (211 Alberta, InformAlberta, ECVO): no open licence was found on 2026-11-14. Using one needs the publisher's permission first.
 
