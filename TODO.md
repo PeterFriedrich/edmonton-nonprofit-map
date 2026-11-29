@@ -8,6 +8,13 @@ group them; closed items are moved to `docs/TODO_archive.md` by the tool, which
 leaves a one-line stub under `## Done`. An open item can be stale — reproduce the
 symptom and re-measure the stated cause before acting on it.
 
+**Item IDs** (`tools/todo_ids.py`, checked by `tests/test_todo_ids.py`): each
+item line starts `- [ ] **T-12. Title.**`. An ID is never reused or renumbered,
+and the `## Done` stub keeps it. `python tools/todo_ids.py --next` gives the next
+free one; `--assign` numbers items that have none (the check is off until a repo's
+first ID). Sub-steps are cited as
+"T-12 step 3". `Owner runs:` lines take no ID.
+
 **By-hand actions** only the owner can do (a command a session's permissions
 block, a settings change) go under `### Waiting on the owner`, the last group in
 `## Open work`, one line each, so they can be collated across repos with
@@ -20,13 +27,13 @@ the lines that pass.
 
 ### Housekeeping
 
-- [ ] **Decide whether to tell CRA's open-data team** about the three CRA rows in `docs/DATA_ISSUES.md` (CSV vs API, donee business numbers, the 0155 sub-codes). A draft is in `/home/opc/research/edmonton-nonprofit-map/`; all NOT SENT. The draft includes the on-map typo class found in the 2026-11-26 audit (`docs/FINDINGS_gift_links.md` L2).
+- [ ] **T-1. Decide whether to tell CRA's open-data team** about the three CRA rows in `docs/DATA_ISSUES.md` (CSV vs API, donee business numbers, the 0155 sub-codes). A draft is in `/home/opc/research/edmonton-nonprofit-map/`; all NOT SENT. The draft includes the on-map typo class found in the 2026-11-26 audit (`docs/FINDINGS_gift_links.md` L2).
 
 ### Later
 
-- [ ] **Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
-- [ ] **Geographic view** as a secondary view.
-- [ ] **Other directories** (211 Alberta, InformAlberta, ECVO): no open licence was found on 2026-11-14. Using one needs the publisher's permission first.
+- [ ] **T-2. Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
+- [ ] **T-3. Geographic view** as a secondary view.
+- [ ] **T-4. Other directories** (211 Alberta, InformAlberta, ECVO): no open licence was found on 2026-11-14. Using one needs the publisher's permission first.
 
 ### Waiting on the owner
 
