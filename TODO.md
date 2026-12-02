@@ -31,6 +31,9 @@ the lines that pass.
 
 ### Later
 
+- [ ] **T-5. Name the broad themes.** `src/themes.py` (2026-12-02) gives 49 themes labelled by their three most distinctive words, e.g. `pastoral · weekly · care`. Name them with the owner. Names need a home that survives a rerun: match new themes to old ones by shared members before reusing a name. About 12 of the 49 are church themes; decide whether to merge them.
+- [ ] **T-6. Registration age** as a filter or card line. CRA's open data has no registration date (checked 2026-12-02: no date field in any of the seven 2024 files). The Alberta listing's `Registration Date` is the society's Alberta registration, not CRA's, and joins only by name: 1,818 of 2,430 map charities matched under some status (`docs/PLAN_registry_tier.md` §1). Check CRA's other sources for an effective-date-of-registration field first.
+- [ ] **T-7. Fine groups and overlap on the page.** `data/processed/themes.csv` stores a fine group per themed org (348 groups holding 1,404 orgs) and `near_themes` (1,051 orgs have one). Not shown yet; wait for use of the broad themes. Possible forms: tags on the card, a second level under the Theme filter.
 - [ ] **T-2. Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
 - [ ] **T-3. Geographic view** as a secondary view.
 - [ ] **T-4. Other directories** (211 Alberta, InformAlberta, ECVO): no open licence was found on 2026-11-14. Using one needs the publisher's permission first.

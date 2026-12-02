@@ -15,12 +15,13 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 SITE_DATA = ROOT / "site" / "data" / "orgs.json"
 LAYOUT = ROOT / "data" / "processed" / "layout.csv"
+THEMES = ROOT / "data" / "processed" / "themes.csv"
 
 # Kept apart from build_site_data.FIELDS on purpose: a new field fails here
 # until it is added in both places (no personal name may reach an output, SPEC §6).
 ALLOWED_FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
-    "category_code", "category", "sub_category", "fpe",
+    "category_code", "category", "sub_category", "theme", "fpe",
     "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
@@ -126,3 +127,10 @@ def test_gives_outside_is_a_count(orgs):
     for o in orgs:
         if "gift_donee_bn_malformed" in o["flags"]:
             assert o["gives_outside"] > 0, o["bn"]
+
+
+def test_each_org_carries_its_theme_from_the_committed_themes_file(orgs):
+    with open(THEMES, encoding="utf-8", newline="") as f:
+        label = {r["bn"]: r["theme_label"] or None for r in csv.DictReader(f)}
+    assert {o["bn"]: o["theme"] for o in orgs} == label
+    assert any(o["theme"] for o in orgs)

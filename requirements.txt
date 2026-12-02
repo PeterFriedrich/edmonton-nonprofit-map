@@ -7,3 +7,5 @@ numpy==2.5.5
 # Embeddings and layout (src/embed_programs.py, src/layout.py); not in CI.
 fastembed==0.9.1
 umap-learn==0.6.0  # import: umap
+# Themes (src/themes.py); umap-learn already pulls it in. Not in CI.
+scipy==1.18.1

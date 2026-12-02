@@ -95,6 +95,22 @@ committed, so the Pages build needs no model. Rejected: an embeddings API
 (billed), t-SNE (loses the large-scale structure), PCA (blurs the clusters),
 and placing undescribed orgs by sub-category.
 
+**Themes** (settled 2026-12-02, labels are drafts). CRA's categories are too
+coarse to browse by, so each described org also gets a broad theme from the
+same embeddings (`src/themes.py`). One average-linkage tree on cosine distance
+over the full vectors is walked from the top, and any node with more than 120
+orgs, or whose members are on average further apart than 0.5, is split. A
+piece with at least 10 orgs is a theme; the rest get none rather than being
+forced into one. On the 2026-11 data that gives 49 themes holding 2,061 of the
+2,302 described orgs; churches still fill about a dozen of them. A single
+height cut was rejected: it gave one group of 550 to 950 orgs, mostly
+churches, whose descriptions are much closer to each other than anything else
+is. Labels are each theme's three most distinctive words, until the owner
+names them. `data/processed/themes.csv` also stores, for later use and not
+shown on the page, a fine group per org (the same tree cut at 0.25 inside its
+theme) and `near_themes`, the other themes holding at least 3 of its 10
+neighbours. The page has a Theme filter, and the card names the theme.
+
 **Gifts** (settled 2026-11-24). A second, reported way charities relate: the
 gifts each one listed to other qualified donees on its T3010 (CRA's qualified
 donees file), for the period the org table picked. A gift links two charities
