@@ -54,7 +54,9 @@
   let byBn = new Map();
   let placed = [];
   let sharedText = new Map();
-  const state = { q: "", area: "", muni: "", cat: "", rev: "", staff: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
+  // Labels hold only lowercase words, "·", spaces and "(n)", so no label can equal this.
+  const NO_THEME = "_none_";
+  const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
   // Screen = (tx + x * scale, ty - y * scale): one scale for both axes, y up.
   const view = { w: 0, h: 0, scale: 1, tx: 0, ty: 0, fit: 1 };
   let mainBox = null, allBox = null;
@@ -91,6 +93,7 @@
     if (state.area && o.area !== state.area) return false;
     if (state.muni && o.municipality !== state.muni) return false;
     if (state.cat && o.category_code !== state.cat) return false;
+    if (state.theme && (o.theme || NO_THEME) !== state.theme) return false;
     if (state.rev && (o.revenue_band || "none") !== state.rev) return false;
     if (state.staff && o.has_paid_staff !== state.staff) return false;
     return true;
@@ -99,7 +102,7 @@
     if (!state.q) return false;
     return o._search.includes(state.q);
   }
-  function filtering() { return Boolean(state.area || state.muni || state.cat || state.rev || state.staff); }
+  function filtering() { return Boolean(state.area || state.muni || state.cat || state.theme || state.rev || state.staff); }
 
   // ---- map ------------------------------------------------------------------------
   function readColors() {
@@ -321,7 +324,7 @@
       results.append(
         el("h2", null, `${fmt.format(orgs.length)} registered charities`),
         el("p", null, `${fmt.format(placed.length)} are on the map. Dots close together describe similar work; the lines from a selected dot go to its ten most similar charities, and squares mark the charities it gave gifts to or received them from.`),
-        el("p", null, "Search by name, filter by area, size or category, or highlight one of CRA's four groups of charitable purposes."),
+        el("p", null, "Search by name, filter by area, size, category or theme, or highlight one of CRA's four groups of charitable purposes."),
         el("p", null, el("button", { type: "button", className: "link-button", onclick: () => { state.list = "unplaced"; state.shown = PAGE_SIZE; renderList(); } },
           `${fmt.format(unplaced)} charities with no description, not on the map`)));
       return;
@@ -365,6 +368,7 @@
       el("h2", null, o.name),
       o.legal_name ? el("p", { className: "meta" }, `Legal name: ${o.legal_name}`) : null,
       el("p", { className: "meta" }, [o.category, o.sub_category].filter(Boolean).join(" · ") + (head ? ` (${head.label})` : "")),
+      o.theme ? el("p", { className: "meta" }, `Theme: ${o.theme}`) : null,
       el("p", { className: "meta" }, `${o.area === "edmonton" ? "Edmonton" : `${o.municipality} (metro ring)`} · ${o.designation}`),
       el("p", { className: "meta" }, `Revenue: ${revenueText(o)} · ${staffText(o)}` + (o.fpe ? ` · fiscal year ending ${o.fpe}` : "")),
       el("div", { className: "links" },
@@ -437,6 +441,11 @@
     }
     fillSelect("f-cat", [...cats].sort((a, b) => a[0].localeCompare(b[0]))
       .map(([code, c]) => [code, `${c.label} (${fmt.format(c.n)})`, c.head ? c.head.label : "Other"]));
+    // Themes are drafts named by their most distinctive words; largest first, then the orgs in none.
+    const themes = [...count("theme")].filter(([t]) => t).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const noTheme = orgs.filter((o) => !o.theme).length;
+    fillSelect("f-theme", themes.map(([t, n]) => [t, `${t} (${fmt.format(n)})`])
+      .concat(noTheme ? [[NO_THEME, `No theme (${fmt.format(noTheme)})`]] : []));
     const revs = count("revenue_band");
     fillSelect("f-rev", REVENUE.filter(([k]) => revs.has(k)).map(([k, label]) => [k, `${label} (${fmt.format(revs.get(k))})`])
       .concat(revs.has(null) ? [["none", `No band: not reported or negative (${fmt.format(revs.get(null))})`]] : []));
@@ -454,9 +463,9 @@
       if (state.selected) deselect();
       renderList(); updateStatus(); draw();
     });
-    bind("q", "q"); bind("f-area", "area"); bind("f-muni", "muni"); bind("f-cat", "cat"); bind("f-rev", "rev"); bind("f-staff", "staff");
+    bind("q", "q"); bind("f-area", "area"); bind("f-muni", "muni"); bind("f-cat", "cat"); bind("f-theme", "theme"); bind("f-rev", "rev"); bind("f-staff", "staff");
     $("reset").addEventListener("click", () => {
-      for (const [id, key] of [["q", "q"], ["f-area", "area"], ["f-muni", "muni"], ["f-cat", "cat"], ["f-rev", "rev"], ["f-staff", "staff"]]) { $(id).value = ""; state[key] = ""; }
+      for (const [id, key] of [["q", "q"], ["f-area", "area"], ["f-muni", "muni"], ["f-cat", "cat"], ["f-theme", "theme"], ["f-rev", "rev"], ["f-staff", "staff"]]) { $(id).value = ""; state[key] = ""; }
       state.head = ""; state.list = null; state.selected = null; state.shown = PAGE_SIZE;
       syncHeads(); renderList(); updateStatus(); fitMain(); draw();
     });

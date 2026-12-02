@@ -2,11 +2,12 @@
 
     python src/build_site_data.py
 
-Reads data/processed/orgs.csv, data/processed/layout.csv, the embeddings index,
+Reads data/processed/orgs.csv, data/processed/layout.csv, data/processed/themes.csv,
+the embeddings index,
 and data/raw/cra_charities_2024/ (programs, weburl, qualified donees, and the
 manifest entry);
 writes site/data/orgs.json, which is committed so the Pages build needs no
-raw data. Run it after src/layout.py.
+raw data. Run it after src/layout.py and src/themes.py.
 
 Every org-table row is written; nothing is dropped. A website value that is
 not a web address (CRA's field also holds people's names and email
@@ -39,7 +40,7 @@ OUT = ROOT / "site" / "data" / "orgs.json"
 # (docs/SPEC_map.md §6).
 FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
-    "category_code", "category", "sub_category", "fpe",
+    "category_code", "category", "sub_category", "theme", "fpe",
     "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
@@ -100,6 +101,15 @@ def check_layout_current(index: list[dict], vectors: np.ndarray, layout_rows: li
                          f"e.g. {stale[:3]}): rerun src/layout.py")
 
 
+def check_themes_current(theme_rows: list[dict], orgs: list[dict], index: list[dict],
+                         vectors: np.ndarray, text: dict[str, str]) -> None:
+    """Stop when themes.csv was not computed from these embeddings; recomputing takes seconds."""
+    import themes  # needs scipy, which the merge gate does not install
+
+    if theme_rows != themes.rows(orgs, index, vectors, text):
+        raise ValueError("themes.csv is stale against the org table or the embeddings: rerun src/themes.py")
+
+
 def _same(name: str) -> str:
     return " ".join(name.upper().split())
 
@@ -109,7 +119,8 @@ def _int(value: str) -> int | None:
 
 
 def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
-          urls: dict[str, str], unusable: set[str], gifts: build_gifts.Gifts) -> list[dict]:
+          urls: dict[str, str], unusable: set[str], gifts: build_gifts.Gifts,
+          theme_rows: list[dict]) -> list[dict]:
     placed = {r["bn"]: r for r in layout_rows}
     if placed.keys() != {o["bn"] for o in orgs} or len(layout_rows) != len(orgs):
         raise ValueError("layout.csv and orgs.csv hold different charities: rerun src/layout.py")
@@ -119,6 +130,9 @@ def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
     if mismatch:
         raise ValueError(f"{len(mismatch)} orgs placed without a description or the reverse, "
                          f"e.g. {mismatch[:3]}: rerun src/layout.py")
+    theme = {r["bn"]: r["theme_label"] for r in theme_rows}
+    if theme.keys() != placed.keys() or len(theme_rows) != len(orgs):
+        raise ValueError("themes.csv and orgs.csv hold different charities: rerun src/themes.py")
     # Largest gift first, on both cards; ties by business number.
     gives, receives = defaultdict(list), defaultdict(list)
     for g in sorted(gifts.links, key=lambda g: (-(g["total"] or 0), g["giver"], g["donee"])):
@@ -145,6 +159,7 @@ def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
             "category_code": o["category_code"],
             "category": o["category"],
             "sub_category": o["sub_category"] or None,
+            "theme": theme[o["bn"]] or None,
             "fpe": o["fpe"] or None,
             "revenue_band": o["revenue_band"] or None,
             "has_paid_staff": o["has_paid_staff"] or None,
@@ -190,17 +205,21 @@ def main() -> int:
     index = embed_programs.read_csv(args.processed / "embeddings_index.csv")
     layout.check_current(index, text, args.model)
     layout_rows = embed_programs.read_csv(args.processed / "layout.csv")
-    check_layout_current(index, np.load(args.processed / "embeddings.npy"), layout_rows)
+    vectors = np.load(args.processed / "embeddings.npy")
+    check_layout_current(index, vectors, layout_rows)
+    theme_rows = embed_programs.read_csv(args.processed / "themes.csv")
+    check_themes_current(theme_rows, orgs, index, vectors, text)
     urls, unusable = websites(embed_programs.read_csv(args.raw / "weburl.csv"),
                               {o["bn"] for o in orgs})
     gifts = build_gifts.gifts(embed_programs.read_csv(args.raw / "qualified_donees.csv"),
                               {o["bn"]: o["fpe"] for o in orgs})
-    rows = build(orgs, layout_rows, text, urls, unusable, gifts)
+    rows = build(orgs, layout_rows, text, urls, unusable, gifts, theme_rows)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))["cra_charities_2024"]
     source = {"cra_dataset_id": manifest["dataset_id"], "cra_retrieved_utc": manifest["retrieved_utc"]}
     write(rows, source, args.out)
-    log.info("wrote orgs=%d placed=%d with_description=%d websites=%d website_unusable=%d out=%s",
-             len(rows), sum(r["x"] is not None for r in rows), len(text), len(urls),
+    log.info("wrote orgs=%d placed=%d with_description=%d in_a_theme=%d websites=%d website_unusable=%d out=%s",
+             len(rows), sum(r["x"] is not None for r in rows), len(text),
+             sum(r["theme"] is not None for r in rows), len(urls),
              len(unusable), args.out)
     log.info("gifts %s gift_donee_bn_malformed_orgs=%d", build_gifts.summary(gifts), len(gifts.malformed))
     return 0
