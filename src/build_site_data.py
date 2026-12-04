@@ -3,7 +3,7 @@
     python src/build_site_data.py
 
 Reads data/processed/orgs.csv, data/processed/layout.csv, data/processed/themes.csv,
-the embeddings index,
+the hand-kept data/theme_names.csv, the embeddings index,
 and data/raw/cra_charities_2024/ (programs, weburl, qualified donees, and the
 manifest entry);
 writes site/data/orgs.json, which is committed so the Pages build needs no
@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
 RAW_DIR = ROOT / "data" / "raw" / "cra_charities_2024"
 MANIFEST = ROOT / "data" / "raw_manifest.json"
+THEME_NAMES = ROOT / "data" / "theme_names.csv"
+THEME_NAMES_COLUMNS = ["theme", "draft_label", "name", "group"]
 OUT = ROOT / "site" / "data" / "orgs.json"
 
 # The output contract. tests/test_site_data_file.py holds its own copy, so
@@ -40,7 +42,7 @@ OUT = ROOT / "site" / "data" / "orgs.json"
 # (docs/SPEC_map.md §6).
 FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
-    "category_code", "category", "sub_category", "theme", "fpe",
+    "category_code", "category", "sub_category", "theme", "theme_group", "fpe",
     "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
@@ -103,11 +105,37 @@ def check_layout_current(index: list[dict], vectors: np.ndarray, layout_rows: li
 
 def check_themes_current(theme_rows: list[dict], orgs: list[dict], index: list[dict],
                          vectors: np.ndarray, text: dict[str, str]) -> None:
-    """Stop when themes.csv was not computed from these embeddings; recomputing takes seconds."""
+    """Stop when themes.csv would change on a rerun: a new, gone or rewritten description."""
     import themes  # needs scipy, which the merge gate does not install
 
-    if theme_rows != themes.rows(orgs, index, vectors, text):
+    if theme_rows != themes.rows(orgs, index, vectors, text, frozen=theme_rows):
         raise ValueError("themes.csv is stale against the org table or the embeddings: rerun src/themes.py")
+
+
+def theme_names(theme_rows: list[dict], names_rows: list[dict]) -> dict[str, tuple[str, str]]:
+    """Theme ID -> (name, group) from the hand-kept file; stop on any theme missing, extra or ambiguous."""
+    if names_rows and list(names_rows[0]) != THEME_NAMES_COLUMNS:
+        raise ValueError(f"theme_names.csv columns must be {THEME_NAMES_COLUMNS}")
+    label = {r["theme"]: r["theme_label"] for r in theme_rows if r["theme"]}
+    named = {r["theme"]: r for r in names_rows}
+    problems = []
+    if len(named) != len(names_rows):
+        problems.append("a theme is listed twice")
+    if label.keys() - named.keys():
+        problems.append(f"themes with no name: {sorted(label.keys() - named.keys())}")
+    if named.keys() - label.keys():
+        problems.append(f"names for themes that no longer exist: {sorted(named.keys() - label.keys())}")
+    group_of = {}
+    for t, r in named.items():
+        if t in label and r["draft_label"] != label[t]:
+            problems.append(f"{t}: draft_label {r['draft_label']!r} is not themes.csv's {label[t]!r}")
+        if not r["name"].strip() or not r["group"].strip() or r["name"][0] in "#_" or r["group"][0] in "#_":
+            problems.append(f"{t}: name and group must be filled and not start with # or _")
+        if group_of.setdefault(r["name"], r["group"]) != r["group"]:
+            problems.append(f"{r['name']!r} is in two groups")
+    if problems:
+        raise ValueError("data/theme_names.csv does not match themes.csv: " + "; ".join(problems))
+    return {t: (r["name"], r["group"]) for t, r in named.items()}
 
 
 def _same(name: str) -> str:
@@ -120,7 +148,7 @@ def _int(value: str) -> int | None:
 
 def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
           urls: dict[str, str], unusable: set[str], gifts: build_gifts.Gifts,
-          theme_rows: list[dict]) -> list[dict]:
+          theme_rows: list[dict], names: dict[str, tuple[str, str]]) -> list[dict]:
     placed = {r["bn"]: r for r in layout_rows}
     if placed.keys() != {o["bn"] for o in orgs} or len(layout_rows) != len(orgs):
         raise ValueError("layout.csv and orgs.csv hold different charities: rerun src/layout.py")
@@ -130,7 +158,7 @@ def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
     if mismatch:
         raise ValueError(f"{len(mismatch)} orgs placed without a description or the reverse, "
                          f"e.g. {mismatch[:3]}: rerun src/layout.py")
-    theme = {r["bn"]: r["theme_label"] for r in theme_rows}
+    theme = {r["bn"]: names[r["theme"]] if r["theme"] else (None, None) for r in theme_rows}
     if theme.keys() != placed.keys() or len(theme_rows) != len(orgs):
         raise ValueError("themes.csv and orgs.csv hold different charities: rerun src/themes.py")
     # Largest gift first, on both cards; ties by business number.
@@ -159,7 +187,8 @@ def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
             "category_code": o["category_code"],
             "category": o["category"],
             "sub_category": o["sub_category"] or None,
-            "theme": theme[o["bn"]] or None,
+            "theme": theme[o["bn"]][0],
+            "theme_group": theme[o["bn"]][1],
             "fpe": o["fpe"] or None,
             "revenue_band": o["revenue_band"] or None,
             "has_paid_staff": o["has_paid_staff"] or None,
@@ -193,6 +222,7 @@ def main() -> int:
     parser.add_argument("--raw", type=Path, default=RAW_DIR)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--model", default=embed_programs.MODEL)
+    parser.add_argument("--theme-names", type=Path, default=THEME_NAMES)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args()
@@ -213,7 +243,8 @@ def main() -> int:
                               {o["bn"] for o in orgs})
     gifts = build_gifts.gifts(embed_programs.read_csv(args.raw / "qualified_donees.csv"),
                               {o["bn"]: o["fpe"] for o in orgs})
-    rows = build(orgs, layout_rows, text, urls, unusable, gifts, theme_rows)
+    names = theme_names(theme_rows, embed_programs.read_csv(args.theme_names))
+    rows = build(orgs, layout_rows, text, urls, unusable, gifts, theme_rows, names)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))["cra_charities_2024"]
     source = {"cra_dataset_id": manifest["dataset_id"], "cra_retrieved_utc": manifest["retrieved_utc"]}
     write(rows, source, args.out)

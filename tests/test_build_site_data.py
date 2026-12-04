@@ -68,11 +68,11 @@ def test_the_first_of_two_usable_values_is_used():
 
 
 def _build(orgs, lay, *rest, themes=None):
-    """build() with a blank theme for every org unless `themes` (bn -> label) says otherwise."""
+    """build() with no theme for every org unless `themes` (bn -> (name, group)) says otherwise."""
     themes = themes or {}
-    rows = [{"bn": o["bn"], "theme": "", "theme_label": themes.get(o["bn"], ""),
+    rows = [{"bn": o["bn"], "theme": "T" + o["bn"] if o["bn"] in themes else "", "theme_label": "",
              "fine_group": "", "near_themes": ""} for o in orgs]
-    return bsd.build(orgs, lay, *rest, rows)
+    return bsd.build(orgs, lay, *rest, rows, {"T" + bn: v for bn, v in themes.items()})
 
 
 def _org(bn, **kw):
@@ -114,18 +114,45 @@ def test_a_different_legal_name_is_kept():
     assert out["legal_name"] == "ALBERTA ABC LTD"
 
 
-def test_theme_label_is_carried_and_blank_is_none():
+def test_theme_name_and_group_are_carried_and_blank_is_none():
     out = _build([_org("A"), _org("B")], [_lay("A"), _lay("B")], {"A": "x", "B": "y"}, {}, set(), NO_GIFTS,
-                 themes={"A": "music · choir"})
-    assert [o["theme"] for o in out] == ["music · choir", None]
+                 themes={"A": ("Choirs", "Arts")})
+    assert [(o["theme"], o["theme_group"]) for o in out] == [("Choirs", "Arts"), (None, None)]
+
+
+def _named(theme, name="Choirs", group="Arts", draft="music · choir"):
+    return {"theme": theme, "draft_label": draft, "name": name, "group": group}
+
+
+THEME_ROWS = [{"bn": b, "theme": t, "theme_label": "music · choir" if t == "T1" else "dance · ballet"}
+              for b, t in [("A", "T1"), ("B", "T2"), ("C", "")]]
+
+
+def test_theme_names_give_each_theme_its_name_and_merged_themes_share_one():
+    names = bsd.theme_names(THEME_ROWS, [_named("T1"), _named("T2", draft="dance · ballet")])
+    assert names == {"T1": ("Choirs", "Arts"), "T2": ("Choirs", "Arts")}
+
+
+@pytest.mark.parametrize("rows, problem", [
+    ([_named("T1")], "themes with no name"),
+    ([_named("T1"), _named("T2", draft="dance · ballet"), _named("T9")], "no longer exist"),
+    ([_named("T1"), _named("T1"), _named("T2", draft="dance · ballet")], "listed twice"),
+    ([_named("T1", draft="old words"), _named("T2", draft="dance · ballet")], "draft_label"),
+    ([_named("T1", name=""), _named("T2", draft="dance · ballet")], "must be filled"),
+    ([_named("T1", name="#group:x"), _named("T2", draft="dance · ballet")], "not start with"),
+    ([_named("T1"), _named("T2", group="Faith", draft="dance · ballet")], "in two groups"),
+])
+def test_a_names_file_out_of_step_with_the_themes_stops_the_build(rows, problem):
+    with pytest.raises(ValueError, match=problem):
+        bsd.theme_names(THEME_ROWS, rows)
 
 
 def test_themes_for_other_charities_stop_the_build():
     rows = [{"bn": "B", "theme": "", "theme_label": "", "fine_group": "", "near_themes": ""}]
     with pytest.raises(ValueError, match="themes.csv and orgs.csv hold different charities"):
-        bsd.build([_org("A")], [_lay("A")], {"A": "x"}, {}, set(), NO_GIFTS, rows)
+        bsd.build([_org("A")], [_lay("A")], {"A": "x"}, {}, set(), NO_GIFTS, rows, {})
     with pytest.raises(ValueError, match="themes.csv and orgs.csv hold different charities"):
-        bsd.build([_org("A")], [_lay("A")], {"A": "x"}, {}, set(), NO_GIFTS, [rows[0] | {"bn": "A"}] * 2)
+        bsd.build([_org("A")], [_lay("A")], {"A": "x"}, {}, set(), NO_GIFTS, [rows[0] | {"bn": "A"}] * 2, {})
 
 
 def test_layout_for_other_charities_stops_the_build():
