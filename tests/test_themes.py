@@ -121,3 +121,49 @@ def test_rows_are_the_same_on_a_rerun():
     bns = [f"B{i:02d}" for i in range(len(vec))]
     args = ([{"bn": b} for b in bns], [{"bn": b} for b in bns], vec, {b: "text here" for b in bns})
     assert themes.rows(*args) == themes.rows(*args)
+
+
+def _frozen_setup():
+    vec = blobs(12, 12, spread=0.05)
+    bns = [f"B{i:02d}" for i in range(24)]
+    text = {b: f"text {b}" for b in bns}
+    index = [{"bn": b} for b in bns]
+    return vec, bns, text, index, themes.rows(index, index, vec, text)
+
+
+def test_a_frozen_rerun_on_the_same_data_is_identical_to_the_redraw():
+    vec, _, text, index, drawn = _frozen_setup()
+    assert themes.rows(index, index, vec, text, frozen=drawn) == drawn
+
+
+def test_frozen_themes_are_kept_even_where_a_redraw_would_differ():
+    vec, bns, text, index, drawn = _frozen_setup()
+    hand = [dict(r, theme="KEPT", theme_label="kept words") for r in drawn]
+    out = themes.rows(index, index, vec, text, frozen=hand)
+    assert {r["theme"] for r in out} == {"KEPT"}
+
+
+def test_a_new_or_rewritten_org_takes_the_theme_most_of_its_unchanged_neighbours_hold():
+    vec, bns, text, index, drawn = _frozen_setup()
+    theme_of = {r["bn"]: r["theme"] for r in drawn}
+    new = np.vstack([vec, vec[0] + 0.01])  # a new org right beside the first blob
+    text2 = dict(text, B05="rewritten", NEW="new text")
+    index2 = index + [{"bn": "NEW"}]
+    out = {r["bn"]: r for r in themes.rows(index2, index2, new, text2, frozen=drawn)}
+    for bn in ("NEW", "B05"):
+        assert out[bn]["theme"] == theme_of["B00"] and out[bn]["fine_group"] == ""
+        assert out[bn]["theme_label"] == next(r["theme_label"] for r in drawn if r["bn"] == "B00")
+    assert out["B13"]["theme"] == theme_of["B13"]
+
+
+def test_a_placed_org_whose_neighbours_split_between_themes_gets_none():
+    picked = themes.assign(["A", "B", "C", "D", "NEW"], np.array([[1, 0], [1, 0.01], [0.99, 0], [0, 1], [1, 0.005]]),
+                           ["a", "b", "c", "d", "new"],
+                           [{"bn": b, "text_sha256": s, "theme": t, "theme_label": t, "fine_group": ""}
+                            for b, s, t in [("A", "a", "T1"), ("B", "b", "T2"), ("C", "c", ""), ("D", "d", "T1")]],
+                           k=3, share=1)
+    assert picked[4] == ("", "", "")  # nearest three: T1, T2 and one with none, a tie
+    assert themes.assign(["A", "B", "NEW"], np.array([[1, 0], [0.9, 0.1], [1, 0.01]]), ["a", "b", "new"],
+                         [{"bn": "A", "text_sha256": "a", "theme": "T1", "theme_label": "t", "fine_group": "F"},
+                          {"bn": "B", "text_sha256": "b", "theme": "", "theme_label": "", "fine_group": ""}],
+                         k=2, share=2)[2] == ("", "", "")  # one of two neighbours is under the share

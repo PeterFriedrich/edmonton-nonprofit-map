@@ -95,7 +95,7 @@ committed, so the Pages build needs no model. Rejected: an embeddings API
 (billed), t-SNE (loses the large-scale structure), PCA (blurs the clusters),
 and placing undescribed orgs by sub-category.
 
-**Themes** (settled 2026-12-02, labels are drafts). CRA's categories are too
+**Themes** (settled 2026-12-02; named and frozen 2026-12-04). CRA's categories are too
 coarse to browse by, so each described org also gets a broad theme from the
 same embeddings (`src/themes.py`). One average-linkage tree on cosine distance
 over the full vectors is walked from the top, and any node with more than 120
@@ -105,11 +105,30 @@ forced into one. On the 2026-11 data that gives 49 themes holding 2,061 of the
 2,302 described orgs; churches still fill about a dozen of them. A single
 height cut was rejected: it gave one group of 550 to 950 orgs, mostly
 churches, whose descriptions are much closer to each other than anything else
-is. Labels are each theme's three most distinctive words, until the owner
-names them. `data/processed/themes.csv` also stores, for later use and not
+is. `data/processed/themes.csv` also stores, for later use and not
 shown on the page, a fine group per org (the same tree cut at 0.25 inside its
 theme) and `near_themes`, the other themes holding at least 3 of its 10
-neighbours. The page has a Theme filter, and the card names the theme.
+neighbours.
+
+The owner names the themes by hand in `data/theme_names.csv`, one row per
+theme: its name and one of eight broad groups (Faith, Health and social
+services, Children and education, Arts and culture, Community and heritage,
+Environment and animals, Grantmakers, Mixed). Themes that only differ in
+wording share a name, so nine church themes show as one "Christian
+congregations" (49 themes, 39 names). Five themes whose members share wording
+but no purpose are named "Mixed: …". The page's Theme filter lists the groups,
+each with an option for the whole group, then its themes; the card shows
+group and theme.
+
+Themes are **frozen** so the names stay true. Redrawing the tree after a 5%
+change in the orgs kept only 21 to 29 of about 45 themes (measured 2026-12-03),
+which would mean renaming half of them each CRA year. So `src/themes.py` keeps
+each org's theme while its description is unchanged; a new or rewritten
+description takes the theme held by at least 5 of its 10 nearest unchanged
+orgs, or none (in the same test, 75% of left-out orgs landed where a full
+redraw put them). Placed orgs get no fine group. A theme that drifts outside 5
+to 180 orgs turns the checks red, the signal to redraw (`--recluster`) and
+rename.
 
 **Gifts** (settled 2026-11-24). A second, reported way charities relate: the
 gifts each one listed to other qualified donees on its T3010 (CRA's qualified

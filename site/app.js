@@ -56,6 +56,7 @@
   let sharedText = new Map();
   // Labels hold only lowercase words, "·", spaces and "(n)", so no label can equal this.
   const NO_THEME = "_none_";
+  const THEME_GROUP = "#group:"; // a whole group of themes; names never start with # (build_site_data.py)
   const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
   // Screen = (tx + x * scale, ty - y * scale): one scale for both axes, y up.
   const view = { w: 0, h: 0, scale: 1, tx: 0, ty: 0, fit: 1 };
@@ -93,7 +94,8 @@
     if (state.area && o.area !== state.area) return false;
     if (state.muni && o.municipality !== state.muni) return false;
     if (state.cat && o.category_code !== state.cat) return false;
-    if (state.theme && (o.theme || NO_THEME) !== state.theme) return false;
+    if (state.theme.startsWith(THEME_GROUP)) { if (o.theme_group !== state.theme.slice(THEME_GROUP.length)) return false; }
+    else if (state.theme && (o.theme || NO_THEME) !== state.theme) return false;
     if (state.rev && (o.revenue_band || "none") !== state.rev) return false;
     if (state.staff && o.has_paid_staff !== state.staff) return false;
     return true;
@@ -368,7 +370,7 @@
       el("h2", null, o.name),
       o.legal_name ? el("p", { className: "meta" }, `Legal name: ${o.legal_name}`) : null,
       el("p", { className: "meta" }, [o.category, o.sub_category].filter(Boolean).join(" · ") + (head ? ` (${head.label})` : "")),
-      o.theme ? el("p", { className: "meta" }, `Theme: ${o.theme}`) : null,
+      o.theme ? el("p", { className: "meta" }, `Theme: ${o.theme_group} › ${o.theme}`) : null,
       el("p", { className: "meta" }, `${o.area === "edmonton" ? "Edmonton" : `${o.municipality} (metro ring)`} · ${o.designation}`),
       el("p", { className: "meta" }, `Revenue: ${revenueText(o)} · ${staffText(o)}` + (o.fpe ? ` · fiscal year ending ${o.fpe}` : "")),
       el("div", { className: "links" },
@@ -441,10 +443,14 @@
     }
     fillSelect("f-cat", [...cats].sort((a, b) => a[0].localeCompare(b[0]))
       .map(([code, c]) => [code, `${c.label} (${fmt.format(c.n)})`, c.head ? c.head.label : "Other"]));
-    // Themes are drafts named by their most distinctive words; largest first, then the orgs in none.
-    const themes = [...count("theme")].filter(([t]) => t).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    // Groups largest first, each opening with an option for the whole group; then the orgs in no theme.
+    const bySize = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
+    const groupOf = new Map(orgs.filter((o) => o.theme).map((o) => [o.theme, o.theme_group]));
+    const themes = [...count("theme")].filter(([t]) => t).sort(bySize);
     const noTheme = orgs.filter((o) => !o.theme).length;
-    fillSelect("f-theme", themes.map(([t, n]) => [t, `${t} (${fmt.format(n)})`])
+    fillSelect("f-theme", [...count("theme_group")].filter(([g]) => g).sort(bySize).flatMap(([g, n]) =>
+      [[THEME_GROUP + g, `All of ${g} (${fmt.format(n)})`, g]]
+        .concat(themes.filter(([t]) => groupOf.get(t) === g).map(([t, k]) => [t, `${t} (${fmt.format(k)})`, g])))
       .concat(noTheme ? [[NO_THEME, `No theme (${fmt.format(noTheme)})`]] : []));
     const revs = count("revenue_band");
     fillSelect("f-rev", REVENUE.filter(([k]) => revs.has(k)).map(([k, label]) => [k, `${label} (${fmt.format(revs.get(k))})`])

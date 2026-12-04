@@ -8,6 +8,8 @@ Items are verbatim as they were closed, newest-moved first in the order they app
 
 ---
 
+- [x] **T-5. Name the broad themes.** Closed 2026-12-04: named in `data/theme_names.csv` (49 themes, 39 names, 8 groups), themes frozen; `docs/SPEC_map.md` §4, DECISIONS 2026-12-04. `src/themes.py` (2026-12-02) gives 49 themes labelled by their three most distinctive words, e.g. `pastoral · weekly · care`. Name them with the owner. Names need a home that survives a rerun: match new themes to old ones by shared members before reusing a name. About 12 of the 49 are church themes; decide whether to merge them.
+
 - [x] **Decide the fix for gift links that name the wrong charity** — DONE 2026-11-27: caption on the card plus a local guard on the size (`docs/DECISIONS.md`) (2026-11-26 audit, L2 CONDITIONAL): caption only, withhold a link on a name mismatch, or a hand-kept exception list. Options and recommendation in `docs/FINDINGS_gift_links.md`; premise A2 in `docs/ASSUMPTIONS.md`.
 
 

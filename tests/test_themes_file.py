@@ -16,9 +16,12 @@ LAYOUT = ROOT / "data" / "processed" / "layout.csv"
 
 # Kept apart from themes.COLUMNS and its sizes on purpose: a change fails here
 # until it is made in both places (no personal name may reach an output, SPEC §6).
-ALLOWED_COLUMNS = ["bn", "theme", "theme_label", "fine_group", "near_themes"]
-THEME_CAP = 120
-THEME_MIN = 10
+ALLOWED_COLUMNS = ["bn", "theme", "theme_label", "fine_group", "near_themes", "text_sha256"]
+# A redraw gives themes of 10 to 120 orgs. Frozen themes then drift as new orgs
+# are placed and others leave; past these looser bounds CI goes red, which is
+# the signal to redraw (`src/themes.py --recluster`) and rename.
+THEME_CAP = 180
+THEME_MIN = 5
 
 
 def _read(path):
@@ -48,7 +51,9 @@ def test_an_org_with_no_description_has_no_theme_or_group(rows, layout_rows):
     assert undescribed
     for r in rows:
         if r["bn"] in undescribed:
-            assert (r["theme"], r["theme_label"], r["fine_group"], r["near_themes"]) == ("", "", "", "")
+            assert (r["theme"], r["theme_label"], r["fine_group"], r["near_themes"], r["text_sha256"]) == ("", "", "", "", "")
+        else:
+            assert len(r["text_sha256"]) == 64, r["bn"]  # freezing keys on it
 
 
 def test_theme_sizes_are_within_bounds(rows):
@@ -63,14 +68,12 @@ def test_each_theme_has_one_label_and_each_label_one_theme(rows):
     assert all(not r["theme_label"] for r in rows if not r["theme"])
 
 
-def test_a_theme_and_a_fine_group_are_named_by_one_of_their_members(rows):
-    theme = {r["bn"]: r["theme"] for r in rows}
+def test_fine_groups_nest_inside_one_theme(rows):
+    # Theme and group IDs are frozen keys: once drawn, their namesake org may leave the table.
+    theme_of_group = {}
     for r in rows:
-        if r["theme"]:
-            assert theme[r["theme"]] == r["theme"]
         if r["fine_group"]:
-            # Fine groups nest: the group's name is in the same theme as each member.
-            assert r["theme"] and theme[r["fine_group"]] == r["theme"]
+            assert r["theme"] and theme_of_group.setdefault(r["fine_group"], r["theme"]) == r["theme"], r["bn"]
 
 
 def test_fine_groups_have_at_least_two_members(rows):

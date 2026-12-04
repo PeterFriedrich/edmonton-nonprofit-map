@@ -61,7 +61,7 @@ git config core.hooksPath .githooks
 .venv/bin/python src/build_orgs.py
 .venv/bin/python src/embed_programs.py   # about 6 minutes on 4 cores
 .venv/bin/python src/layout.py
-.venv/bin/python src/themes.py
+.venv/bin/python src/themes.py            # keeps the committed themes; --recluster redraws them
 .venv/bin/python src/build_site_data.py
 
 .venv/bin/python -m pytest tests -q

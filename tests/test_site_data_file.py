@@ -16,12 +16,13 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE_DATA = ROOT / "site" / "data" / "orgs.json"
 LAYOUT = ROOT / "data" / "processed" / "layout.csv"
 THEMES = ROOT / "data" / "processed" / "themes.csv"
+THEME_NAMES = ROOT / "data" / "theme_names.csv"
 
 # Kept apart from build_site_data.FIELDS on purpose: a new field fails here
 # until it is added in both places (no personal name may reach an output, SPEC §6).
 ALLOWED_FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
-    "category_code", "category", "sub_category", "theme", "fpe",
+    "category_code", "category", "sub_category", "theme", "theme_group", "fpe",
     "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
@@ -129,8 +130,24 @@ def test_gives_outside_is_a_count(orgs):
             assert o["gives_outside"] > 0, o["bn"]
 
 
+def _csv(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def test_each_org_carries_its_theme_from_the_committed_themes_file(orgs):
-    with open(THEMES, encoding="utf-8", newline="") as f:
-        label = {r["bn"]: r["theme_label"] or None for r in csv.DictReader(f)}
-    assert {o["bn"]: o["theme"] for o in orgs} == label
+    named = {r["theme"]: (r["name"], r["group"]) for r in _csv(THEME_NAMES)}
+    want = {r["bn"]: named[r["theme"]] if r["theme"] else (None, None) for r in _csv(THEMES)}
+    assert {o["bn"]: (o["theme"], o["theme_group"]) for o in orgs} == want
     assert any(o["theme"] for o in orgs)
+
+
+def test_every_theme_has_exactly_one_hand_kept_name_and_group():
+    names = _csv(THEME_NAMES)
+    label = {r["theme"]: r["theme_label"] for r in _csv(THEMES) if r["theme"]}
+    assert sorted(r["theme"] for r in names) == sorted(label)
+    assert all(r["draft_label"] == label[r["theme"]] for r in names)
+    assert all(r["name"].strip() and r["group"].strip() and r["name"][0] not in "#_" for r in names)
+    group_of = {}
+    for r in names:  # merging two themes means giving them one name, so a name has one group
+        assert group_of.setdefault(r["name"], r["group"]) == r["group"], r["name"]
