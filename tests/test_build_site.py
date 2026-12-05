@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import build_site  # noqa: E402
 
-LOCAL_REF = re.compile(r'(?:href|src|data-orgs)="([^"#:]+\.(?:css|js|json)[^"]*)"')
+LOCAL_REF = re.compile(r'(?:href|src|data-orgs|data-registry)="([^"#:]+\.(?:css|js|json)[^"]*)"')
 
 
 def _sha10(path: Path) -> str:
@@ -179,3 +179,37 @@ def test_since_filter_skips_an_org_in_no_band(tmp_path):
     out = subprocess.run(["node", str(script)], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == [False, True]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_the_name_only_list_filters_on_the_committed_registry(tmp_path):
+    """The page's own filter and decade functions, run on site/data/registry.json:
+    each decade option holds the years it names, and the filters combine."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    script = tmp_path / "registry.js"
+    script.write_text(
+        'let state = {q: "", area: "", muni: "", regType: "", regYear: ""};\n'
+        + "\n".join(_js_function(code, n) for n in ("regDecade", "registryMatches"))
+        + f"\nconst doc = JSON.parse(require('fs').readFileSync({json.dumps(str(SITE / 'data' / 'registry.json'))}, 'utf8'));"
+        + """
+for (const e of doc.entries) e._search = e.name.toLowerCase();
+const bad = doc.entries.filter((e) => { const d = regDecade(e);
+  return d === "before1980" ? e.registered >= 1980 : !(e.registered >= +d && e.registered <= +d + 9); });
+const n = () => doc.entries.filter(registryMatches).length;
+const all = n();
+Object.assign(state, {area: "metro_ring"}); const ring = n();
+Object.assign(state, {muni: "St. Albert", regYear: "2020"}); const stal20 = n();
+const want = doc.entries.filter((e) => e.municipality === "St. Albert" && e.registered >= 2020 && e.registered <= 2029).length;
+Object.assign(state, {area: "", muni: "", regYear: "", q: "society"}); const soc = n();
+console.log(JSON.stringify({bad: bad.length, all, ring, stal20, want, soc,
+  wantRing: doc.entries.filter((e) => e.area === "metro_ring").length,
+  wantSoc: doc.entries.filter((e) => e.name.toLowerCase().includes("society")).length}));
+""", encoding="utf-8")
+    out = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    r = json.loads(out.stdout)
+    assert r["bad"] == 0
+    assert r["all"] == len(json.loads((SITE / "data" / "registry.json").read_text(encoding="utf-8"))["entries"])
+    assert r["ring"] == r["wantRing"] > 0
+    assert r["stal20"] == r["want"] > 0
+    assert r["soc"] == r["wantSoc"] > 0

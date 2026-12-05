@@ -140,6 +140,11 @@ a { color: var(--accent); }
 }
 .list button:hover { background: var(--page); }
 .list .sub { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.list li.entry { padding: 7px 2px; }
+.list li.entry .sub { display: block; white-space: normal; }
+.panel .filter-row { margin: 8px 0; }
+.panel .filter-row label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--ink-2); }
+.panel .filter-row select { font: inherit; font-size: 0.9rem; max-width: 14rem; }
 .back { margin-bottom: 6px; padding-left: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; }
 

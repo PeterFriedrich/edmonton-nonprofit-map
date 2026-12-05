@@ -22,9 +22,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = "index.html"
-# References the page must carry: the stylesheet, the script and the data file.
-REQUIRED = {"styles.css", "app.js", "data/orgs.json"}
-ASSET_REF = re.compile(r'(?P<attr>href|src|data-orgs)="(?P<path>[^"?#:]+\.(?:css|js|json))"')
+# References the page must carry: the stylesheet, the script and the two data files.
+REQUIRED = {"styles.css", "app.js", "data/orgs.json", "data/registry.json"}
+ASSET_REF = re.compile(r'(?P<attr>href|src|data-orgs|data-registry)="(?P<path>[^"?#:]+\.(?:css|js|json))"')
 
 
 def content_hash(path: Path) -> str:

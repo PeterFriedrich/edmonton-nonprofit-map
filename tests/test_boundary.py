@@ -58,3 +58,17 @@ def test_every_look_alike_in_the_cra_file_is_placed_or_left_out():
     with IDENT.open(encoding="utf-8", newline="") as f:
         cities = [r["City"].strip().upper() for r in csv.DictReader(f) if r["Province"] == "AB"]
     assert look_alikes(cities, load()) == []
+
+
+LISTING = ROOT / "data" / "raw" / "alberta_nonprofit_listing" / "listing.xlsx"
+
+
+@pytest.mark.skipif(not LISTING.exists(), reason="raw Alberta listing not downloaded")
+def test_every_look_alike_in_the_alberta_listing_is_placed_or_left_out():
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    import build_registry
+
+    cities = [build_registry.city_key(r["City"]) for r in build_registry.read_listing(LISTING)
+              if r["Status"] == build_registry.ACTIVE]
+    assert look_alikes(cities, load()) == []
