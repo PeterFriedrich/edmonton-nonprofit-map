@@ -162,3 +162,20 @@ console.log(JSON.stringify({
     assert got["band"] == want
     assert [t.endswith("or earlier") for t in got["text"]] == [y == 1990 for y in years]
     assert [t[:4] for t in got["text"]] == [str(y) for y in years]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_since_filter_skips_an_org_in_no_band(tmp_path):
+    """An org whose year is outside every band is in none of them; the filter
+    must not throw, which blanks the list and the map."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    script = tmp_path / "matches.js"
+    script.write_text('const THEME_GROUP = "#group:", NO_THEME = "_none_";\n'
+                      'let state = {area: "", muni: "", cat: "", theme: "", rev: "", staff: "", since: "recent"};\n'
+                      "let sinceBands = makeSinceBands(1990, 2024);\n"
+                      + "\n".join(_js_function(code, n) for n in ("matches", "sinceBand", "makeSinceBands"))
+                      + "\nconsole.log(JSON.stringify([1800, 2022].map((y) => matches({listed_since: y}))));\n",
+                      encoding="utf-8")
+    out = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [False, True]

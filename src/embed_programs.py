@@ -20,9 +20,11 @@ from pathlib import Path
 
 import numpy as np
 
+import download_cra
+
 ROOT = Path(__file__).resolve().parent.parent
 ORGS = ROOT / "data" / "processed" / "orgs.csv"
-PROGRAMS = ROOT / "data" / "raw" / "cra_charities_2024" / "programs.csv"
+PROGRAMS = ROOT / "data" / "raw" / download_cra.SOURCE / "programs.csv"
 OUT_DIR = ROOT / "data" / "processed"
 MODEL_CACHE = ROOT / "data" / "processed" / "fastembed_cache"
 MODEL = "BAAI/bge-small-en-v1.5"

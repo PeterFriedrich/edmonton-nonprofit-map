@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import build_orgs as bo  # noqa: E402
 import download_cra  # noqa: E402
 
-RAW = ROOT / "data" / "raw" / "cra_charities_2024"
+RAW = ROOT / "data" / "raw" / download_cra.SOURCE
 YEARS = sorted(download_cra.HISTORY)
 CONFIG = ROOT / "config"
 
@@ -55,7 +55,8 @@ def _ident(bn, city="EDMONTON", cat="0160", sub="0001", prov="AB"):
             "Legal Name": f"Org {bn}", "Account Name": "", "City": city, "Province": prov}
 
 
-def _history(root: Path, listed: dict[str, list[int]], skip: int | None = None) -> None:
+def _history(root: Path, listed: dict[str, list[int]], skip: int | None = None,
+             header: str = "BN") -> None:
     """One Latin-1 Identification file per earlier year, as download_cra.py leaves them."""
     for year in YEARS:
         if year == skip:
@@ -64,7 +65,7 @@ def _history(root: Path, listed: dict[str, list[int]], skip: int | None = None) 
         d.mkdir(parents=True)
         with open(d / "ident.csv", "w", encoding="latin-1", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["BN", "Legal Name"])
+            w.writerow([header, "Legal Name"])
             w.writerows([bn, "Société"] for bn, years in listed.items() if year in years)
 
 
@@ -127,6 +128,12 @@ def test_listed_since_is_the_first_list_and_gaps_are_flagged(tmp_path):
 def test_missing_from_only_the_year_before_the_current_list_is_a_gap(tmp_path):
     rows = _tree(tmp_path, [_ident("1")], listed={"1": YEARS[:-1]})
     assert "listing_gap" in rows[0]["flags"].split(";")
+
+
+def test_a_padded_bn_header_in_an_earlier_year_still_reads(tmp_path):
+    # read_csv strips header names for the current list (general_info has "5030  ").
+    _history(tmp_path, {"1": YEARS}, header=" BN ")
+    assert bo.listed_years(tmp_path, {"1"}) == {"1": YEARS}
 
 
 def test_a_missing_history_year_stops_the_build(tmp_path):
@@ -240,7 +247,12 @@ def test_staff_blank_is_not_zero(tmp_path):
 
 # --- the 2024 files, recounted independently ----------------------------------------
 
-needs_raw = pytest.mark.skipif(not (RAW / "ident.csv").exists(), reason="data/raw/ not downloaded")
+# The build reads every earlier year too: a data/raw/ from before T-6 has the
+# current list only, and would error in the fixture instead of skipping.
+needs_raw = pytest.mark.skipif(
+    not all((p / "ident.csv").exists() for p in
+            [RAW] + [RAW.parent / download_cra.HISTORY_SOURCE.format(year=y) for y in YEARS]),
+    reason="data/raw/ not downloaded, or without the earlier years (run src/download_cra.py)")
 
 
 @pytest.fixture(scope="module")

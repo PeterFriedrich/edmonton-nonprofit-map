@@ -24,11 +24,12 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import download_cra
 import embed_programs
 
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
-RAW = ROOT / "data" / "raw" / "cra_charities_2024" / "qualified_donees.csv"
+RAW = ROOT / "data" / "raw" / download_cra.SOURCE / "qualified_donees.csv"
 
 BN = re.compile(r"^\d{9}RR\d{4}$")
 # Upper bounds, exclusive. Banded like revenue: the card shows the size of a
