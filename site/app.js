@@ -363,7 +363,9 @@
     return s;
   }
   function renderRegistry() {
-    results.append(el("button", { type: "button", className: "link-button back", onclick: () => { state.list = null; renderList(); } }, "← Back"),
+    // Back clears the list's own filters: off screen, they would still narrow the search hint.
+    const back = () => { state.list = null; state.regType = ""; state.regYear = ""; state.shown = PAGE_SIZE; renderList(); };
+    results.append(el("button", { type: "button", className: "link-button back", onclick: back }, "← Back"),
       el("h2", null, "Other registered non-profits, name only"));
     if (!registry) {
       results.append(el("p", { className: "note" }, registryError ? `Could not load the list (${registryError}). Try reloading the page.` : "Loading…"));
@@ -395,10 +397,16 @@
     }
   }
   function registryHint() {
-    if (!registry) { if (!registryError) loadRegistry(); return null; }
+    if (registryError) return el("p", { className: "note" }, `Could not load the name-only list (${registryError}). Try reloading the page.`);
+    if (!registry) { loadRegistry(); return null; }
     const n = registry.entries.filter(registryMatches).length;
-    return n ? el("p", null, el("button", { type: "button", className: "link-button", onclick: openRegistry },
-      `${fmt.format(n)} name-only ${n === 1 ? "non-profit" : "non-profits"} (not charities) also ${n === 1 ? "matches" : "match"}`)) : null;
+    if (!n) return null;
+    const what = `${fmt.format(n)} name-only ${n === 1 ? "non-profit" : "non-profits"} (not charities)`;
+    // Their count ignores the charity-only filters, so it must not read as matching them.
+    const text = state.cat || state.theme || state.rev || state.staff || state.since
+      ? `${what} ${n === 1 ? "matches" : "match"} the name; the charity filters don't apply to them`
+      : `${what} also ${n === 1 ? "matches" : "match"}`;
+    return el("p", null, el("button", { type: "button", className: "link-button", onclick: openRegistry }, text));
   }
   function renderList() {
     card.hidden = true; results.hidden = false; clear(results);
