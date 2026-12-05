@@ -33,7 +33,6 @@ the lines that pass.
 
 - [ ] **T-7. Fine groups and overlap on the page.** `data/processed/themes.csv` stores a fine group per themed org (348 groups holding 1,404 orgs) and `near_themes` (1,051 orgs have one). Not shown yet; wait for use of the broad themes. Since 2026-12-04 themes are frozen, and orgs placed later by their neighbours get no fine group. Possible forms: tags on the card, a second level under the Theme filter.
 - [ ] **T-8. Recheck the CRA 2025 list** (dataset `4b60228a-2b78-45d3-8e05-f7150b8fe8d8`). On 2026-12-05 it held 79,174 Identification rows against 84,057 for 2024, and 2,239 of the 2,430 map charities, so it was still filling. Move the map to it (and 2024 into `HISTORY`) once its count is near 2024's.
-- [ ] **T-2. Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
 - [ ] **T-3. Geographic view** as a secondary view.
 - [ ] **T-4. Other directories** (211 Alberta, InformAlberta, ECVO): no open licence was found on 2026-11-14. Using one needs the publisher's permission first.
 
@@ -45,6 +44,8 @@ the lines that pass.
 ## Done
 
 Closed items moved out of `## Open work` live in **`docs/TODO_archive.md`** — one line each below, reasoning there.
+
+- [x] **T-2. Registry-only tier:** — DECIDED 2026-12-05 · `docs/TODO_archive.md`
 
 - [x] **T-6. Registration age** — 2026-12-05 · `docs/TODO_archive.md`
 

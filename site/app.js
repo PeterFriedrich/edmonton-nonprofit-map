@@ -373,7 +373,8 @@
     const c = registry.source.counts;
     const count = (f) => registry.entries.reduce((m, e) => m.set(f(e), (m.get(f(e)) || 0) + 1), new Map());
     const types = [...count((e) => e.legal_type)].sort((a, b) => b[1] - a[1]);
-    const decades = [...count(regDecade)].sort((a, b) => b[0].localeCompare(a[0]));
+    const decadeKey = (d) => (d === "before1980" ? 0 : Number(d));
+    const decades = [...count(regDecade)].sort((a, b) => decadeKey(b[0]) - decadeKey(a[0]));
     results.append(
       el("p", { className: "note" }, `Active non-profits on Alberta's Non-Profit Listing in Edmonton and the metro ring that are not registered charities. The listing gives only a name, legal type, city and registration date, so they have no description, no card and no dot. ${fmt.format(c.match_map + c.match_off_map + c.match_loose)} listing names that match a CRA charity are left out; a charity whose name is spelled differently in the two registries can still appear here.`),
       el("p", { className: "note" }, "Source: Government of Alberta, ", externalLink(LISTING_PAGE, "Alberta Non-Profit Listing"),

@@ -8,6 +8,8 @@ Items are verbatim as they were closed, newest-moved first in the order they app
 
 ---
 
+- [x] **T-2. Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Decided 2026-12-05: the owner chose to build it and took all four recommendations in `docs/PLAN_registry_tier.md` §3. Built the same day: `src/build_registry.py` writes `site/data/registry.json` (6,617 entries), and the page lists them separately (`docs/DECISIONS.md` 2026-12-05).
+
 - [x] **T-6. Registration age** on the card and as a filter (owner chose both, 2026-12-05; `docs/DECISIONS.md` 2026-12-05). The stand-in is the first CRA yearly list a charity is on: no CRA source carries a registration date (`data/DATA.md` §"CRA List of Charities, earlier years"). **Step 1 done** on branch `t6-cra-history`: `src/download_cra.py` fetches the 1990–2023 Identification files into `data/raw/cra_charities_<year>/`. **Step 2, still to do:**
   - `src/build_orgs.py`: new column `listed_since` (first year with the BN, 1990–2024) and flag `listing_gap` (missing from a year between that and 2024). Read the history files as `download_cra.HISTORY_ENCODING`; a missing year stops the build. Add the column to the test's `ALLOWED_COLUMNS` too.
   - `src/build_site_data.py`: field `listed_since` (int) in `FIELDS` and in `tests/test_site_data_file.py`; source header `listed_since_from: 1990` and `list_year: 2024`, so the page can say "1990 or earlier" and compute bands.
