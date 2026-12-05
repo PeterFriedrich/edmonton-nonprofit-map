@@ -1,6 +1,6 @@
 # Plan: the registry-only tier
 
-Status: **proposal, not decided.** Measured 2026-11-29 on the files in
+Status: **decided 2026-12-05 and built** (`src/build_registry.py`, `docs/DECISIONS.md` 2026-12-05). The owner chose to build the tier and took every recommendation in §3. The build re-measured the counts (8,470 rows in the boundary once the spellings below are added, 1,694 map and 111 off-map name matches, 48 loose matches, 6,617 entries); the figures below are the proposal's. Measured 2026-11-29 on the files in
 `data/raw_manifest.json` (CRA 2024 list retrieved 2026-11-13, Alberta listing
 2026-11-14). The measurement scripts are in session scratch, not the repo; the
 tier's module would reproduce these numbers as tests (step 2 below).

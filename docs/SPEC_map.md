@@ -12,8 +12,11 @@ a static site on GitHub Pages.
 
 ## 2. Universe
 
-v1 covers **CRA-registered charities only**. The Alberta registry's other
-non-profits come later as a name-only tier.
+The map covers **CRA-registered charities only**. The Alberta registry's other
+active non-profits in the boundary are a separate **name-only list** (decided
+2026-12-05, `docs/PLAN_registry_tier.md`): name, legal type, municipality,
+area and registration year, with no card, no dot and no postal code. A listing
+name that matches a CRA charity is left out (`src/build_registry.py`).
 
 | Source | Edmonton orgs | What each org has |
 |---|---|---|

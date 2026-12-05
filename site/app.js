@@ -5,6 +5,7 @@
   "use strict";
 
   const DATA_URL = document.currentScript.dataset.orgs;
+  const REGISTRY_URL = document.currentScript.dataset.registry;
 
   // CRA's four heads of charity, as its Codes Lists PDF (section 2.2) groups the
   // category codes: 0001-0002, 0010-0015, 0030-0090, 0100-0215.
@@ -45,6 +46,8 @@
   };
   const CRA_PAGE = "https://apps.cra-arc.gc.ca/ebci/hacc/srch/pub/chrtydtls/";
   const PAGE_SIZE = 100;
+  const LISTING_PAGE = "https://open.alberta.ca/opendata/alberta-non-profit-listing";
+  const OGL_AB = "https://open.alberta.ca/licence";
 
   const $ = (id) => document.getElementById(id);
   const canvas = $("map");
@@ -60,11 +63,13 @@
   // Labels hold only lowercase words, "·", spaces and "(n)", so no label can equal this.
   const NO_THEME = "_none_";
   const THEME_GROUP = "#group:"; // a whole group of themes; names never start with # (build_site_data.py)
-  const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", since: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
+  const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", since: "", regType: "", regYear: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
   // Screen = (tx + x * scale, ty - y * scale): one scale for both axes, y up.
   const view = { w: 0, h: 0, scale: 1, tx: 0, ty: 0, fit: 1 };
   let mainBox = null, allBox = null;
   let colors = {};
+  // The name-only tier (src/build_registry.py), fetched the first time it is needed.
+  let registry = null, registryLoad = null, registryError = "";
 
   // ---- DOM helpers: text only -------------------------------------------------
   function el(tag, attrs, ...children) {
@@ -119,6 +124,33 @@
       { id: "older", from: from + 1, to: last - 15, label: `${from + 1}–${last - 15}` },
       { id: "floor", from, to: from, label: `${from} or earlier` },
     ];
+  }
+
+  // ---- name-only tier ---------------------------------------------------------------
+  function regDecade(e) { return e.registered < 1980 ? "before1980" : String(Math.floor(e.registered / 10) * 10); }
+  function regDecadeLabel(d) { return d === "before1980" ? "Before 1980" : `${d}s`; }
+  // Area, municipality and the name search apply here; the charity-only filters don't.
+  function registryMatches(e) {
+    if (state.area && e.area !== state.area) return false;
+    if (state.muni && e.municipality !== state.muni) return false;
+    if (state.regType && e.legal_type !== state.regType) return false;
+    if (state.regYear && regDecade(e) !== state.regYear) return false;
+    return !state.q || e._search.includes(state.q);
+  }
+  function loadRegistry() {
+    if (!registryLoad) {
+      registryError = "";
+      registryLoad = fetch(REGISTRY_URL)
+        .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+        .then((doc) => {
+          for (const e of doc.entries) e._search = e.name.toLowerCase();
+          doc.entries.sort((a, b) => a.name.localeCompare(b.name, "en-CA"));
+          registry = doc;
+        })
+        .catch((err) => { registryLoad = null; registryError = err.message; })
+        .then(() => { if (!state.selected && (state.list === "registry" || state.q)) renderList(); });
+    }
+    return registryLoad;
   }
 
   // ---- map ------------------------------------------------------------------------
@@ -323,9 +355,55 @@
     return el("li", null, el("button", { type: "button", onclick: () => select(o.bn, true) },
       el("span", null, o.name), el("span", { className: "sub" }, sub)));
   }
+  function openRegistry() { state.list = "registry"; state.shown = PAGE_SIZE; renderList(); }
+  function regSelect(id, key, options) {
+    const s = el("select", { id }, el("option", { value: "" }, "All"), options.map(([v, label]) => el("option", { value: v }, label)));
+    s.value = state[key];
+    s.addEventListener("input", () => { state[key] = s.value; state.shown = PAGE_SIZE; renderList(); $(id).focus(); });
+    return s;
+  }
+  function renderRegistry() {
+    results.append(el("button", { type: "button", className: "link-button back", onclick: () => { state.list = null; renderList(); } }, "← Back"),
+      el("h2", null, "Other registered non-profits, name only"));
+    if (!registry) {
+      results.append(el("p", { className: "note" }, registryError ? `Could not load the list (${registryError}). Try reloading the page.` : "Loading…"));
+      if (!registryError) loadRegistry();
+      return;
+    }
+    const c = registry.source.counts;
+    const count = (f) => registry.entries.reduce((m, e) => m.set(f(e), (m.get(f(e)) || 0) + 1), new Map());
+    const types = [...count((e) => e.legal_type)].sort((a, b) => b[1] - a[1]);
+    const decadeKey = (d) => (d === "before1980" ? 0 : Number(d));
+    const decades = [...count(regDecade)].sort((a, b) => decadeKey(b[0]) - decadeKey(a[0]));
+    results.append(
+      el("p", { className: "note" }, `Active non-profits on Alberta's Non-Profit Listing in Edmonton and the metro ring that are not registered charities. The listing gives only a name, legal type, city and registration date, so they have no description, no card and no dot. ${fmt.format(c.match_map + c.match_off_map + c.match_loose)} listing names that match a CRA charity are left out; a charity whose name is spelled differently in the two registries can still appear here.`),
+      el("p", { className: "note" }, "Source: Government of Alberta, ", externalLink(LISTING_PAGE, "Alberta Non-Profit Listing"),
+        `, retrieved ${registry.source.listing_retrieved_utc.slice(0, 10)}. Contains information licensed under the `, externalLink(OGL_AB, "Open Government Licence – Alberta"), "."),
+      el("div", { className: "filter-row" },
+        el("label", null, el("span", null, "Legal type"), regSelect("f-regtype", "regType", types.map(([t, n]) => [t, `${t} (${fmt.format(n)})`]))),
+        el("label", null, el("span", null, "Registered"), regSelect("f-regyear", "regYear", decades.map(([d, n]) => [d, `${regDecadeLabel(d)} (${fmt.format(n)})`])))));
+    if (state.cat || state.theme || state.rev || state.staff || state.since) {
+      results.append(el("p", { className: "note" }, "The category, theme, revenue, paid staff and CRA-list filters don't apply here: the listing has none of those."));
+    }
+    const items = registry.entries.filter(registryMatches);
+    results.append(el("h3", null, `${fmt.format(items.length)} of ${fmt.format(registry.entries.length)} match`),
+      el("ul", { className: "list" }, items.slice(0, state.shown).map((e) => el("li", { className: "entry" },
+        el("span", null, e.name), el("span", { className: "sub" }, `${e.legal_type} · ${e.municipality} · registered ${e.registered}`)))));
+    if (items.length > state.shown) {
+      results.append(el("button", { type: "button", className: "link-button", onclick: () => { state.shown += PAGE_SIZE; renderList(); } },
+        `Show ${Math.min(PAGE_SIZE, items.length - state.shown)} more`));
+    }
+  }
+  function registryHint() {
+    if (!registry) { if (!registryError) loadRegistry(); return null; }
+    const n = registry.entries.filter(registryMatches).length;
+    return n ? el("p", null, el("button", { type: "button", className: "link-button", onclick: openRegistry },
+      `${fmt.format(n)} name-only ${n === 1 ? "non-profit" : "non-profits"} (not charities) also ${n === 1 ? "matches" : "match"}`)) : null;
+  }
   function renderList() {
     card.hidden = true; results.hidden = false; clear(results);
     let items = null, title = null;
+    if (state.list === "registry") return renderRegistry();
     if (state.list === "unplaced") {
       items = orgs.filter((o) => o.x === null && matches(o) && (!state.q || nameHit(o)));
       title = `${fmt.format(items.length)} charities not on the map`;
@@ -336,6 +414,7 @@
       items = orgs.filter((o) => matches(o) && (!state.q || nameHit(o)));
       title = `${fmt.format(items.length)} of ${fmt.format(orgs.length)} charities match`;
       results.append(el("h2", null, title));
+      if (state.q) add(results, registryHint());
     } else {
       const unplaced = orgs.filter((o) => o.x === null).length;
       results.append(
@@ -343,7 +422,9 @@
         el("p", null, `${fmt.format(placed.length)} are on the map. Dots close together describe similar work; the lines from a selected dot go to its ten most similar charities, and squares mark the charities it gave gifts to or received them from.`),
         el("p", null, "Search by name, filter by area, size, category or theme, or highlight one of CRA's four groups of charitable purposes."),
         el("p", null, el("button", { type: "button", className: "link-button", onclick: () => { state.list = "unplaced"; state.shown = PAGE_SIZE; renderList(); } },
-          `${fmt.format(unplaced)} charities with no description, not on the map`)));
+          `${fmt.format(unplaced)} charities with no description, not on the map`)),
+        el("p", null, el("button", { type: "button", className: "link-button", onclick: openRegistry },
+          "Other registered non-profits that are not charities, name only")));
       return;
     }
     items.sort((a, b) => a.name.localeCompare(b.name, "en-CA"));
@@ -489,6 +570,7 @@
     bind("q", "q"); bind("f-area", "area"); bind("f-muni", "muni"); bind("f-cat", "cat"); bind("f-theme", "theme"); bind("f-rev", "rev"); bind("f-staff", "staff"); bind("f-since", "since");
     $("reset").addEventListener("click", () => {
       for (const [id, key] of [["q", "q"], ["f-area", "area"], ["f-muni", "muni"], ["f-cat", "cat"], ["f-theme", "theme"], ["f-rev", "rev"], ["f-staff", "staff"], ["f-since", "since"]]) { $(id).value = ""; state[key] = ""; }
+      state.regType = ""; state.regYear = "";
       state.head = ""; state.list = null; state.selected = null; state.shown = PAGE_SIZE;
       syncHeads(); renderList(); updateStatus(); fitMain(); draw();
     });
