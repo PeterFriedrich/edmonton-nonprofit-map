@@ -80,7 +80,8 @@ def _org(bn, **kw):
            "designation": "Charitable Organization", "municipality": "Edmonton",
            "area": "edmonton", "category_code": "0010", "category": "Teaching Institutions",
            "sub_category": "", "fpe": "2024-12-31", "revenue_band": "", "has_paid_staff": "",
-           "staff_full_time": "", "staff_part_time": "3", "flags": "revenue_not_reported"}
+           "staff_full_time": "", "staff_part_time": "3", "listed_since": "1990",
+           "flags": "revenue_not_reported"}
     return row | kw
 
 
@@ -105,6 +106,7 @@ def test_blank_is_none_not_zero_and_names_collapse():
     out = _build([_org("A")], [_lay("A")], {"A": "x"}, {}, set(), NO_GIFTS)[0]
     assert (out["revenue_band"], out["has_paid_staff"], out["staff_full_time"]) == (None, None, None)
     assert out["staff_part_time"] == 3
+    assert out["listed_since"] == 1990
     assert out["name"] == "The Society"
     assert out["legal_name"] is None  # same as the name but for case and spacing
 

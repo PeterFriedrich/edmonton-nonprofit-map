@@ -17,8 +17,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import build_orgs as bo  # noqa: E402
+import download_cra  # noqa: E402
 
 RAW = ROOT / "data" / "raw" / "cra_charities_2024"
+YEARS = sorted(download_cra.HISTORY)
 CONFIG = ROOT / "config"
 
 # The approved output columns, kept apart from build_orgs.COLUMNS on purpose:
@@ -29,7 +31,7 @@ ALLOWED_COLUMNS = [
     "category_code", "category", "sub_category_code", "sub_category",
     "fpe", "revenue_total", "revenue_band",
     "has_paid_staff", "staff_full_time", "staff_part_time",
-    "flags",
+    "listed_since", "flags",
 ]
 PERSON_WORDS = re.compile(r"director|officer|trustee|first|last|initial|position|person", re.I)
 
@@ -53,10 +55,24 @@ def _ident(bn, city="EDMONTON", cat="0160", sub="0001", prov="AB"):
             "Legal Name": f"Org {bn}", "Account Name": "", "City": city, "Province": prov}
 
 
-def _tree(tmp_path, ident, fin=(), gen=(), comp=()):
-    raw, cfg = tmp_path / "raw", tmp_path / "config"
+def _history(root: Path, listed: dict[str, list[int]], skip: int | None = None) -> None:
+    """One Latin-1 Identification file per earlier year, as download_cra.py leaves them."""
+    for year in YEARS:
+        if year == skip:
+            continue
+        d = root / download_cra.HISTORY_SOURCE.format(year=year)
+        d.mkdir(parents=True)
+        with open(d / "ident.csv", "w", encoding="latin-1", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["BN", "Legal Name"])
+            w.writerows([bn, "Société"] for bn, years in listed.items() if year in years)
+
+
+def _tree(tmp_path, ident, fin=(), gen=(), comp=(), listed=None, skip=None):
+    raw, cfg = tmp_path / "cra_charities_2024", tmp_path / "config"
     raw.mkdir()
     cfg.mkdir()
+    _history(tmp_path, listed or {}, skip)
     (cfg / "boundary.json").write_text(json.dumps({"municipalities": {
         "Edmonton": {"area": "edmonton", "cities": ["EDMONTON"]},
         "St. Albert": {"area": "metro_ring", "cities": ["ST ALBERT", "ST-ALBERT"]},
@@ -94,6 +110,28 @@ def test_build_reads_only_the_four_cra_files(tmp_path, monkeypatch):
     monkeypatch.setattr(bo, "read_csv", lambda p: seen.append(p.name) or real_read(p))
     _tree(tmp_path, [_ident("1")])
     assert sorted(seen) == ["compensation.csv", "financial.csv", "general_info.csv", "ident.csv"]
+
+
+# --- first yearly list ------------------------------------------------------------
+
+def test_listed_since_is_the_first_list_and_gaps_are_flagged(tmp_path):
+    rows = _tree(tmp_path, [_ident(b) for b in "1234"], listed={
+        "1": YEARS,                           # every list: the floor year
+        "2": list(range(2010, 2024)),         # unbroken from 2010
+        "3": [2001, 2002, 2005],              # missing 2003-04 and 2006-23
+    })
+    got = {r["bn"]: (r["listed_since"], "listing_gap" in r["flags"].split(";")) for r in rows}
+    assert got == {"1": ("1990", False), "2": ("2010", False), "3": ("2001", True), "4": ("2024", False)}
+
+
+def test_missing_from_only_the_year_before_the_current_list_is_a_gap(tmp_path):
+    rows = _tree(tmp_path, [_ident("1")], listed={"1": YEARS[:-1]})
+    assert "listing_gap" in rows[0]["flags"].split(";")
+
+
+def test_a_missing_history_year_stops_the_build(tmp_path):
+    with pytest.raises(FileNotFoundError, match="cra_charities_2009"):
+        _tree(tmp_path, [_ident("1")], skip=2009)
 
 
 # --- boundary and codes ----------------------------------------------------------
@@ -243,6 +281,22 @@ def test_financial_flags_match_an_independent_count(real):
             latest[r["BN"]] = r
     assert flags["no_financial_row"] == len(ours - with_fin)
     assert flags["revenue_not_reported"] == sum(r["4700"].strip() == "" for r in latest.values())
+
+
+@needs_raw
+def test_listed_since_matches_an_independent_count(real):
+    rows, ours, _ = real
+    first, seen = {}, Counter()
+    for year in range(1990, 2024):
+        with open(ROOT / "data" / "raw" / f"cra_charities_{year}" / "ident.csv", "rb") as f:
+            for line in f.read().splitlines()[1:]:
+                bn = line.split(b",")[0].decode("ascii").strip('"')
+                if bn in ours:
+                    first.setdefault(bn, year)
+                    seen[bn] += 1
+    assert {r["bn"]: int(r["listed_since"]) for r in rows} == {bn: first.get(bn, 2024) for bn in ours}
+    gaps = {bn for bn in ours if bn in first and seen[bn] != 2024 - first[bn]}
+    assert {r["bn"] for r in rows if "listing_gap" in r["flags"].split(";")} == gaps
 
 
 @needs_raw

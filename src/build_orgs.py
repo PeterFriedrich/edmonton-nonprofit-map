@@ -3,8 +3,9 @@
     python src/build_orgs.py
 
 Reads data/raw/cra_charities_2024/ (ident, financial, general_info,
-compensation), config/boundary.json and config/cra_codes.json; writes
-data/processed/orgs.csv. T3010 line meanings and quirks: data/DATA.md.
+compensation), the Identification file of every earlier yearly list in
+data/raw/cra_charities_<year>/, config/boundary.json and
+config/cra_codes.json; writes data/processed/orgs.csv. T3010 line meanings and quirks: data/DATA.md.
 
 Nothing in the boundary is dropped. A row that lacks a value carries a flag
 saying why, so the page can show it as unknown rather than as zero.
@@ -18,8 +19,11 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import download_cra
+
 ROOT = Path(__file__).resolve().parent.parent
-RAW_DIR = ROOT / "data" / "raw" / "cra_charities_2024"
+RAW_DIR = ROOT / "data" / "raw" / download_cra.SOURCE
+HISTORY_ROOT = ROOT / "data" / "raw"
 CONFIG_DIR = ROOT / "config"
 OUT = ROOT / "data" / "processed" / "orgs.csv"
 
@@ -34,7 +38,7 @@ COLUMNS = [
     "category_code", "category", "sub_category_code", "sub_category",
     "fpe", "revenue_total", "revenue_band",
     "has_paid_staff", "staff_full_time", "staff_part_time",
-    "flags",
+    "listed_since", "flags",
 ]
 
 # Lower bound of each band, in dollars of T3010 line 4700.
@@ -63,6 +67,20 @@ def read_csv(path: Path) -> list[dict]:
     with open(path, encoding="utf-8", newline="") as f:
         # general_info.csv has a header "5030  " with trailing spaces.
         return [{k.strip(): v for k, v in row.items()} for row in csv.DictReader(f)]
+
+
+def listed_years(history_root: Path, keep: set[str]) -> dict[str, list[int]]:
+    """bn -> the earlier yearly lists it is on, oldest first; a missing year stops the build."""
+    years = defaultdict(list)
+    for year in sorted(download_cra.HISTORY):
+        path = history_root / download_cra.HISTORY_SOURCE.format(year=year) / "ident.csv"
+        if not path.exists():
+            raise FileNotFoundError(f"{path} is missing: run src/download_cra.py")
+        with open(path, encoding=download_cra.HISTORY_ENCODING, newline="") as f:
+            for row in csv.DictReader(f):
+                if row["BN"] in keep:
+                    years[row["BN"]].append(year)
+    return years
 
 
 def by_bn(rows: list[dict], keep: set[str]) -> dict[str, list[dict]]:
@@ -102,7 +120,7 @@ def count(value: str) -> str:
     return str(int(float(value)))
 
 
-def build(raw_dir: Path, config_dir: Path) -> list[dict]:
+def build(raw_dir: Path, config_dir: Path, history_root: Path | None = None) -> list[dict]:
     place = load_boundary(config_dir / "boundary.json")
     codes = json.loads((config_dir / "cra_codes.json").read_text(encoding="utf-8"))
 
@@ -112,6 +130,8 @@ def build(raw_dir: Path, config_dir: Path) -> list[dict]:
     fin = by_bn(read_csv(raw_dir / "financial.csv"), ours)
     gen = by_bn(read_csv(raw_dir / "general_info.csv"), ours)
     comp = by_bn(read_csv(raw_dir / "compensation.csv"), ours)
+    # Every row is on the current list, so a charity's lists run from its first to that one.
+    listed = listed_years(history_root or raw_dir.parent, ours)
 
     out = []
     for r in ident:
@@ -165,6 +185,10 @@ def build(raw_dir: Path, config_dir: Path) -> list[dict]:
         elif paid == "yes":
             flags.append("no_compensation_row")
 
+        years = listed[bn] + [download_cra.LIST_YEAR]
+        if len(years) != years[-1] - years[0] + 1:
+            flags.append("listing_gap")
+
         out.append({
             "bn": bn,
             "legal_name": r["Legal Name"].strip(),
@@ -183,6 +207,7 @@ def build(raw_dir: Path, config_dir: Path) -> list[dict]:
             "has_paid_staff": paid,
             "staff_full_time": full,
             "staff_part_time": part,
+            "listed_since": str(years[0]),
             "flags": ";".join(flags),
         })
     return out
@@ -199,17 +224,19 @@ def write(rows: list[dict], path: Path) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
+    parser.add_argument("--history-root", type=Path, default=HISTORY_ROOT)
     parser.add_argument("--config-dir", type=Path, default=CONFIG_DIR)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args()
     logging.basicConfig(level=args.log_level, format="%(asctime)s %(levelname)s %(message)s")
 
-    rows = build(args.raw_dir, args.config_dir)
+    rows = build(args.raw_dir, args.config_dir, args.history_root)
     write(rows, args.out)
     flags = Counter(f for r in rows for f in r["flags"].split(";") if f)
     log.info("wrote rows=%d out=%s areas=%s", len(rows), args.out,
              json.dumps(Counter(r["area"] for r in rows), sort_keys=True))
+    log.info("listed_since=%s", json.dumps(Counter(r["listed_since"] for r in rows), sort_keys=True))
     log.info("flags=%s", json.dumps(flags, sort_keys=True))
     return 0
 

@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 
 import build_gifts
+import download_cra
 import embed_programs
 import layout
 
@@ -43,7 +44,7 @@ OUT = ROOT / "site" / "data" / "orgs.json"
 FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
     "category_code", "category", "sub_category", "theme", "theme_group", "fpe",
-    "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
+    "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time", "listed_since",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
 ]
@@ -194,6 +195,7 @@ def build(orgs: list[dict], layout_rows: list[dict], text: dict[str, str],
             "has_paid_staff": o["has_paid_staff"] or None,
             "staff_full_time": _int(o["staff_full_time"]),
             "staff_part_time": _int(o["staff_part_time"]),
+            "listed_since": int(o["listed_since"]),
             "x": float(lay["x"]) if lay["x"] else None,
             "y": float(lay["y"]) if lay["y"] else None,
             "neighbours": [[bn, float(s)] for bn, s in
@@ -246,7 +248,9 @@ def main() -> int:
     names = theme_names(theme_rows, embed_programs.read_csv(args.theme_names))
     rows = build(orgs, layout_rows, text, urls, unusable, gifts, theme_rows, names)
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))["cra_charities_2024"]
-    source = {"cra_dataset_id": manifest["dataset_id"], "cra_retrieved_utc": manifest["retrieved_utc"]}
+    # The page reads "since 1990 or earlier" at the floor and bands years back from the list year.
+    source = {"cra_dataset_id": manifest["dataset_id"], "cra_retrieved_utc": manifest["retrieved_utc"],
+              "listed_since_from": min(download_cra.HISTORY), "list_year": download_cra.LIST_YEAR}
     write(rows, source, args.out)
     log.info("wrote orgs=%d placed=%d with_description=%d in_a_theme=%d websites=%d website_unusable=%d out=%s",
              len(rows), sum(r["x"] is not None for r in rows), len(text),

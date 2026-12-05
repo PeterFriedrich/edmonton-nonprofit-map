@@ -155,6 +155,15 @@ $50k, $50k–250k, $250k–1M, $1M–5M, $5M and over. Paid staff is line 3400
 staff from Schedule 3. A blank stays unknown, never zero, a negative revenue gets
 no band, and the org carries a flag saying why (`src/build_orgs.py`; line details in `data/DATA.md`).
 
+Registration age: the first CRA yearly list a charity is on, 1990 to the
+current list (2024), stands in for its registration year, which CRA's open data
+does not carry. The card says "On CRA's charity list since YEAR", or "since 1990
+or earlier" for a charity on the first list CRA publishes. The filter "On CRA's
+list since" has four bands counted back from the current list: the last 5 lists
+(2020–2024), 2010–2019, 1991–2009, and 1990 or earlier. A charity missing from
+a list between its first and the current one is flagged `listing_gap`
+(`data/DATA.md` §"CRA List of Charities, earlier years").
+
 ## 6. People
 
 No director's or officer's name is written to any output. The CRA files
