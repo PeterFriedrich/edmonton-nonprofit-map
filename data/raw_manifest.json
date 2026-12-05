@@ -21,6 +21,482 @@
     },
     "retrieved_utc": "2026-11-14T06:59:58Z"
   },
+  "cra_charities_1990": {
+    "dataset_id": "7c393ca2-c275-4c65-9b5a-083aec5bcfad",
+    "files": {
+      "ident.csv": {
+        "bytes": 8391809,
+        "publisher_last_modified": "2026-01-23T16:44:00.849560",
+        "resource_id": "f90c2690-6a87-44f8-b63b-630cc85ea1d1",
+        "rows": 56850,
+        "sha256": "92abefc423842ba78d4c5b3d051e682d3cd0a7c2d8ee542b44313906b189447c",
+        "url": "https://open.canada.ca/data/dataset/7c393ca2-c275-4c65-9b5a-083aec5bcfad/resource/f90c2690-6a87-44f8-b63b-630cc85ea1d1/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:14Z"
+  },
+  "cra_charities_1991": {
+    "dataset_id": "fa737c91-7fe4-4d0a-97cd-702ac2bffa45",
+    "files": {
+      "ident.csv": {
+        "bytes": 8992927,
+        "publisher_last_modified": "2026-02-05T19:14:16.307861",
+        "resource_id": "0e1bddc8-9d93-44ea-ae44-4cf61e62caff",
+        "rows": 60823,
+        "sha256": "a4d75801a717fd7ede899ed9c89aecba015f565f82536fa9c609a7977802091d",
+        "url": "https://open.canada.ca/data/dataset/fa737c91-7fe4-4d0a-97cd-702ac2bffa45/resource/0e1bddc8-9d93-44ea-ae44-4cf61e62caff/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:15Z"
+  },
+  "cra_charities_1992": {
+    "dataset_id": "c424c408-c446-4037-b881-4309a057922b",
+    "files": {
+      "ident.csv": {
+        "bytes": 9347164,
+        "publisher_last_modified": "2026-01-23T18:34:29.619727",
+        "resource_id": "361ff201-76f7-4818-b705-00e44e2cab2e",
+        "rows": 63157,
+        "sha256": "e029d3e2ba68c95e23150453202fcb2fa21b450c0bb34687d16cf889977784ea",
+        "url": "https://open.canada.ca/data/dataset/c424c408-c446-4037-b881-4309a057922b/resource/361ff201-76f7-4818-b705-00e44e2cab2e/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:15Z"
+  },
+  "cra_charities_1993": {
+    "dataset_id": "95f29cee-3530-4a47-aba6-1711dc12e76e",
+    "files": {
+      "ident.csv": {
+        "bytes": 9731628,
+        "publisher_last_modified": "2026-02-11T16:20:23.558724",
+        "resource_id": "a0a1f81d-4b46-40c7-979d-00ba9904de99",
+        "rows": 65714,
+        "sha256": "8bbfe0b74e2231ecb3130d237987ec28995e4e5bb5f0f94f5fdaaa7ea4b1b049",
+        "url": "https://open.canada.ca/data/dataset/95f29cee-3530-4a47-aba6-1711dc12e76e/resource/a0a1f81d-4b46-40c7-979d-00ba9904de99/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:16Z"
+  },
+  "cra_charities_1994": {
+    "dataset_id": "a378c7b6-cffa-420c-9a23-c57a292fb1cb",
+    "files": {
+      "ident.csv": {
+        "bytes": 10129328,
+        "publisher_last_modified": "2026-02-11T19:38:15.689733",
+        "resource_id": "375263af-612d-4218-8f26-a9259e8574f4",
+        "rows": 68366,
+        "sha256": "24559693a73accdad9026310166e071d1641d24ed96f43f826dbde48bbf7527f",
+        "url": "https://open.canada.ca/data/dataset/a378c7b6-cffa-420c-9a23-c57a292fb1cb/resource/375263af-612d-4218-8f26-a9259e8574f4/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:17Z"
+  },
+  "cra_charities_1995": {
+    "dataset_id": "0d984e09-9d29-4427-aaea-10932ea644a8",
+    "files": {
+      "ident.csv": {
+        "bytes": 10335231,
+        "publisher_last_modified": "2026-01-23T20:07:52.620695",
+        "resource_id": "f742b5c7-136e-4d33-ba6b-41d264a4e6e0",
+        "rows": 69690,
+        "sha256": "749bae98fd70b8a0a54c6c64fefd845b64080c4f41ca5b2113c5d2ccf39ed049",
+        "url": "https://open.canada.ca/data/dataset/0d984e09-9d29-4427-aaea-10932ea644a8/resource/f742b5c7-136e-4d33-ba6b-41d264a4e6e0/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:17Z"
+  },
+  "cra_charities_1996": {
+    "dataset_id": "7e6e075e-d850-4e33-bc74-2bedb4247083",
+    "files": {
+      "ident.csv": {
+        "bytes": 10518601,
+        "publisher_last_modified": "2026-01-23T20:28:28.177567",
+        "resource_id": "f53587a2-4997-40a8-9723-b51e90c5be02",
+        "rows": 70972,
+        "sha256": "86405094039fd0676d10b08aaa0b5057b281bf969c54abbf48f77e208597f78f",
+        "url": "https://open.canada.ca/data/dataset/7e6e075e-d850-4e33-bc74-2bedb4247083/resource/f53587a2-4997-40a8-9723-b51e90c5be02/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:18Z"
+  },
+  "cra_charities_1997": {
+    "dataset_id": "7ddc811f-aa0e-41b2-acd9-ff1dcc86d807",
+    "files": {
+      "ident.csv": {
+        "bytes": 10480745,
+        "publisher_last_modified": "2026-01-23T20:50:53.167978",
+        "resource_id": "356aaa70-befd-44aa-ae1d-4ea47fbb540e",
+        "rows": 70705,
+        "sha256": "4066bdac0269a3239f41fe312d865c240ab88e98c5873fdd51f41a963d94454f",
+        "url": "https://open.canada.ca/data/dataset/7ddc811f-aa0e-41b2-acd9-ff1dcc86d807/resource/356aaa70-befd-44aa-ae1d-4ea47fbb540e/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:19Z"
+  },
+  "cra_charities_1998": {
+    "dataset_id": "51c68b86-33f0-46fe-9b51-0a786d0088f5",
+    "files": {
+      "ident.csv": {
+        "bytes": 10834057,
+        "publisher_last_modified": "2026-01-23T22:09:04.923593",
+        "resource_id": "5e4f64a2-b751-4f14-bd3a-e4f109c64fcd",
+        "rows": 73073,
+        "sha256": "07d0ef3731f5928405135b8d3037b5d1fef5f21d2d5ac2930e8ae9a6965e5f85",
+        "url": "https://open.canada.ca/data/dataset/51c68b86-33f0-46fe-9b51-0a786d0088f5/resource/5e4f64a2-b751-4f14-bd3a-e4f109c64fcd/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:20Z"
+  },
+  "cra_charities_1999": {
+    "dataset_id": "4ee0c993-2fb6-43ac-90c7-146cd4e64b86",
+    "files": {
+      "ident.csv": {
+        "bytes": 11024981,
+        "publisher_last_modified": "2026-01-16T18:56:45.424960",
+        "resource_id": "d4a0dc4c-1dfc-4308-9d80-60dd3ab33aff",
+        "rows": 74330,
+        "sha256": "611b0ae617995e1fd39394b09d9ae35d1baca602f9e6da5087b12e135ce179fc",
+        "url": "https://open.canada.ca/data/dataset/4ee0c993-2fb6-43ac-90c7-146cd4e64b86/resource/d4a0dc4c-1dfc-4308-9d80-60dd3ab33aff/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:20Z"
+  },
+  "cra_charities_2000": {
+    "dataset_id": "a6f5a5f7-0a53-4319-9f03-e076e5f86c00",
+    "files": {
+      "ident.csv": {
+        "bytes": 11242851,
+        "publisher_last_modified": "2026-01-16T19:07:52.046893",
+        "resource_id": "3c778b82-1887-4d44-90d4-282957483884",
+        "rows": 75773,
+        "sha256": "fd25f2837fdb46d993788f1797200e7737919fa531f3b59b606112924d32d5ff",
+        "url": "https://open.canada.ca/data/dataset/a6f5a5f7-0a53-4319-9f03-e076e5f86c00/resource/3c778b82-1887-4d44-90d4-282957483884/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:21Z"
+  },
+  "cra_charities_2001": {
+    "dataset_id": "9bdf4776-61f2-48f3-9ce9-5efeb2669343",
+    "files": {
+      "ident.csv": {
+        "bytes": 11413278,
+        "publisher_last_modified": "2026-01-16T19:14:48.375313",
+        "resource_id": "ff6885d6-7b7a-4796-af77-d6c088d3678f",
+        "rows": 76932,
+        "sha256": "7069f8fe78d9833b7e45d9be7528f993bf2905f58bc9cc954c943fe6fd4449d7",
+        "url": "https://open.canada.ca/data/dataset/9bdf4776-61f2-48f3-9ce9-5efeb2669343/resource/ff6885d6-7b7a-4796-af77-d6c088d3678f/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:22Z"
+  },
+  "cra_charities_2002": {
+    "dataset_id": "9a34aa10-3adc-4c23-a7c5-e57cb0a7cb9a",
+    "files": {
+      "ident.csv": {
+        "bytes": 11578643,
+        "publisher_last_modified": "2026-01-16T19:20:37.329365",
+        "resource_id": "ae64662d-66fd-4a5d-ae08-fa7837c1c050",
+        "rows": 78056,
+        "sha256": "c9036e8124c3e51505f13429092f256bda07071fd9e2de6aeaa62c8d07f171f1",
+        "url": "https://open.canada.ca/data/dataset/9a34aa10-3adc-4c23-a7c5-e57cb0a7cb9a/resource/ae64662d-66fd-4a5d-ae08-fa7837c1c050/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:23Z"
+  },
+  "cra_charities_2003": {
+    "dataset_id": "2fd1ba9b-ef22-4454-b652-c3b8b522dfc3",
+    "files": {
+      "ident.csv": {
+        "bytes": 12912639,
+        "publisher_last_modified": "2026-01-16T19:26:32.828050",
+        "resource_id": "cd931f6a-2e91-42cc-b3c1-f3410704cb36",
+        "rows": 78701,
+        "sha256": "bf338565d4db6a2913066f291a7ed92265c25aea5aabd2aa4dd9bafd35c2a2fb",
+        "url": "https://open.canada.ca/data/dataset/2fd1ba9b-ef22-4454-b652-c3b8b522dfc3/resource/cd931f6a-2e91-42cc-b3c1-f3410704cb36/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:24Z"
+  },
+  "cra_charities_2004": {
+    "dataset_id": "9f494834-fcec-48b7-b097-09ad4594a27b",
+    "files": {
+      "ident.csv": {
+        "bytes": 13452619,
+        "publisher_last_modified": "2026-01-16T19:32:45.121803",
+        "resource_id": "cd4ca9f2-17a1-437d-8b1d-59a076c40158",
+        "rows": 79349,
+        "sha256": "896aa5a945ad65b12a20d5adeaa31f294bec94e29fc2413a1bd8811c274cadb7",
+        "url": "https://open.canada.ca/data/dataset/9f494834-fcec-48b7-b097-09ad4594a27b/resource/cd4ca9f2-17a1-437d-8b1d-59a076c40158/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:25Z"
+  },
+  "cra_charities_2005": {
+    "dataset_id": "fa621ca6-a66f-47a3-989d-f8aa5365905d",
+    "files": {
+      "ident.csv": {
+        "bytes": 13946568,
+        "publisher_last_modified": "2026-01-16T19:38:08.273986",
+        "resource_id": "2b1efe8a-7511-4b75-8035-b2c40fb64cb5",
+        "rows": 80479,
+        "sha256": "63dd1c388eaf73c8ce1e24b84b76f0748df1d4fcee7dd404ef4e56dbae57c8d4",
+        "url": "https://open.canada.ca/data/dataset/fa621ca6-a66f-47a3-989d-f8aa5365905d/resource/2b1efe8a-7511-4b75-8035-b2c40fb64cb5/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:25Z"
+  },
+  "cra_charities_2006": {
+    "dataset_id": "bfa37832-7dee-483d-8ef0-3f8f49e1f70a",
+    "files": {
+      "ident.csv": {
+        "bytes": 14354102,
+        "publisher_last_modified": "2026-01-16T19:43:44.590239",
+        "resource_id": "0c0537c5-8937-44c5-a37f-d924f6385719",
+        "rows": 81551,
+        "sha256": "e6bbc1f34db44def40eceab7a9c0e62c448aaaac82f44a9acac6631d84305cd5",
+        "url": "https://open.canada.ca/data/dataset/bfa37832-7dee-483d-8ef0-3f8f49e1f70a/resource/0c0537c5-8937-44c5-a37f-d924f6385719/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:26Z"
+  },
+  "cra_charities_2007": {
+    "dataset_id": "4e703f3c-f319-446e-b8cc-85fd7f5b4461",
+    "files": {
+      "ident.csv": {
+        "bytes": 14638806,
+        "publisher_last_modified": "2026-01-16T19:48:59.803424",
+        "resource_id": "0e3ff1d5-b0f8-4b4c-b867-a400434f76fd",
+        "rows": 82247,
+        "sha256": "54be34f6a79597279302d2625e5f0da9b8bdbd5ad782bfdecf55dba20fde1eac",
+        "url": "https://open.canada.ca/data/dataset/4e703f3c-f319-446e-b8cc-85fd7f5b4461/resource/0e3ff1d5-b0f8-4b4c-b867-a400434f76fd/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:27Z"
+  },
+  "cra_charities_2008": {
+    "dataset_id": "44c8c671-7ff8-4f2e-911e-995a01eab2c7",
+    "files": {
+      "ident.csv": {
+        "bytes": 14904997,
+        "publisher_last_modified": "2026-01-16T19:54:16.622063",
+        "resource_id": "7fb4a85e-b344-46a1-b924-e2928ccd2da3",
+        "rows": 82984,
+        "sha256": "99d14769f22c04f6572b82d98b8d28f02ce71d09d78a0d974342725ce981aef6",
+        "url": "https://open.canada.ca/data/dataset/44c8c671-7ff8-4f2e-911e-995a01eab2c7/resource/7fb4a85e-b344-46a1-b924-e2928ccd2da3/download/ident_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:28Z"
+  },
+  "cra_charities_2009": {
+    "dataset_id": "bd2c9156-2bbe-43c9-b5fe-513e28b7af4e",
+    "files": {
+      "ident.csv": {
+        "bytes": 12096328,
+        "publisher_last_modified": "2021-11-17T16:50:42.839374",
+        "resource_id": "81149154-ae46-4a14-b145-6058f38bbfb7",
+        "rows": 84015,
+        "sha256": "2232a00a09a948fb0268346031f997bb07c3117b48e089f3f07c089ed6890d1c",
+        "url": "https://open.canada.ca/data/dataset/bd2c9156-2bbe-43c9-b5fe-513e28b7af4e/resource/81149154-ae46-4a14-b145-6058f38bbfb7/download/ident_2009.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:43Z"
+  },
+  "cra_charities_2010": {
+    "dataset_id": "76564bbf-4391-488a-8ea2-fe5025ee7f2d",
+    "files": {
+      "ident.csv": {
+        "bytes": 12133343,
+        "publisher_last_modified": "2021-11-18T15:02:48.560745",
+        "resource_id": "08e0fcd5-0e7e-48eb-98a1-48db5b6d7cf7",
+        "rows": 84329,
+        "sha256": "b36a4deaf1b34a41ce62f395e8601e88c58749d67f067c7d25d75f148e5f39ae",
+        "url": "https://open.canada.ca/data/dataset/76564bbf-4391-488a-8ea2-fe5025ee7f2d/resource/08e0fcd5-0e7e-48eb-98a1-48db5b6d7cf7/download/ident_2010.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:44Z"
+  },
+  "cra_charities_2011": {
+    "dataset_id": "8e4fbdda-f73e-4c49-b0f3-79b86d4a81fb",
+    "files": {
+      "ident.csv": {
+        "bytes": 12172574,
+        "publisher_last_modified": "2021-11-18T15:02:15.114074",
+        "resource_id": "5e58be8c-8d58-4b99-b643-88852ae2f98f",
+        "rows": 84667,
+        "sha256": "b6b3fb9ffa8e716589937f259655569b169869aa1ec223bc05875dc047fafc70",
+        "url": "https://open.canada.ca/data/dataset/8e4fbdda-f73e-4c49-b0f3-79b86d4a81fb/resource/5e58be8c-8d58-4b99-b643-88852ae2f98f/download/ident_2011.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:45Z"
+  },
+  "cra_charities_2012": {
+    "dataset_id": "66217614-917b-4df9-a5c0-19760f318e23",
+    "files": {
+      "ident.csv": {
+        "bytes": 12232993,
+        "publisher_last_modified": "2021-11-18T13:48:08.943193",
+        "resource_id": "b756a1f1-4ace-4633-86e4-147b09a0d92d",
+        "rows": 85113,
+        "sha256": "3a9a7dac466ea78c48d5452f3bec4d62fe10b6eb6d8daac0d18158ed7f7506d3",
+        "url": "https://open.canada.ca/data/dataset/66217614-917b-4df9-a5c0-19760f318e23/resource/b756a1f1-4ace-4633-86e4-147b09a0d92d/download/ident_2012.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:46Z"
+  },
+  "cra_charities_2013": {
+    "dataset_id": "49cb599c-03f6-4191-b8d3-fb5b8e35b218",
+    "files": {
+      "ident.csv": {
+        "bytes": 12683006,
+        "publisher_last_modified": "2026-04-20T14:09:43.723507",
+        "resource_id": "9ddf32f0-ef9e-4334-b6bd-16630bf30db4",
+        "rows": 84729,
+        "sha256": "eefcf1b2a96553b2d2ccb4dc66f87e4c3b82456b8e1426940dd9962631eed5bd",
+        "url": "https://open.canada.ca/data/dataset/49cb599c-03f6-4191-b8d3-fb5b8e35b218/resource/9ddf32f0-ef9e-4334-b6bd-16630bf30db4/download/ident_2013_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:46Z"
+  },
+  "cra_charities_2014": {
+    "dataset_id": "0bb1fb56-74d0-47f4-b4b3-2b574229416d",
+    "files": {
+      "ident.csv": {
+        "bytes": 12696669,
+        "publisher_last_modified": "2026-04-20T15:55:21.156161",
+        "resource_id": "0a84a4a3-e5b9-42dc-9a26-09423cb887d6",
+        "rows": 84855,
+        "sha256": "966916d2f9e2c8d64cbcce7d702dcc9c752d878560417eb959742e667cea7427",
+        "url": "https://open.canada.ca/data/dataset/0bb1fb56-74d0-47f4-b4b3-2b574229416d/resource/0a84a4a3-e5b9-42dc-9a26-09423cb887d6/download/ident_2014_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:47Z"
+  },
+  "cra_charities_2015": {
+    "dataset_id": "73602f89-08fc-435b-880b-691bfbe96123",
+    "files": {
+      "ident.csv": {
+        "bytes": 12694878,
+        "publisher_last_modified": "2026-04-20T18:23:34.945145",
+        "resource_id": "fc9ae221-a99c-4aad-8a19-6a5270a4ceb9",
+        "rows": 84883,
+        "sha256": "03cc9b46df565c961a824bd22cd09bb38d240ce9a29f77b40e0de8e1a6f8cdd2",
+        "url": "https://open.canada.ca/data/dataset/73602f89-08fc-435b-880b-691bfbe96123/resource/fc9ae221-a99c-4aad-8a19-6a5270a4ceb9/download/ident_2015_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:48Z"
+  },
+  "cra_charities_2016": {
+    "dataset_id": "8940f53e-74e5-486c-b5ed-458a935d98aa",
+    "files": {
+      "ident.csv": {
+        "bytes": 12670929,
+        "publisher_last_modified": "2026-04-20T20:02:38.739456",
+        "resource_id": "13ee4f38-da9b-499e-b192-494a43f8b962",
+        "rows": 84753,
+        "sha256": "a4ff5996b5f48dd3af914dfbc560a8fcf771d91702f6428a654d1de0fc95541a",
+        "url": "https://open.canada.ca/data/dataset/8940f53e-74e5-486c-b5ed-458a935d98aa/resource/13ee4f38-da9b-499e-b192-494a43f8b962/download/ident_2016_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:49Z"
+  },
+  "cra_charities_2017": {
+    "dataset_id": "38a2cce2-3639-43f9-ab59-8097b202e57e",
+    "files": {
+      "ident.csv": {
+        "bytes": 12395885,
+        "publisher_last_modified": "2025-10-08T13:09:52.508706",
+        "resource_id": "abc0afd1-5338-4346-bc1b-0621792264f4",
+        "rows": 84810,
+        "sha256": "1aa29d4b4fc1338c137127bc8f62ccae578be7ce39697e35a9d283ff7097ca49",
+        "url": "https://open.canada.ca/data/dataset/38a2cce2-3639-43f9-ab59-8097b202e57e/resource/abc0afd1-5338-4346-bc1b-0621792264f4/download/ident_2017_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:50Z"
+  },
+  "cra_charities_2018": {
+    "dataset_id": "206f5517-12c3-40e0-9494-c75d2e410c64",
+    "files": {
+      "ident.csv": {
+        "bytes": 12395536,
+        "publisher_last_modified": "2025-10-07T17:38:45.222527",
+        "resource_id": "1d8845d2-9a88-4b9f-a25d-81a9cbec028f",
+        "rows": 84883,
+        "sha256": "5507bf19133eed79cd551f26a6da2c7d6c17cb9be9844a9adc4e83a4d58ede10",
+        "url": "https://open.canada.ca/data/dataset/206f5517-12c3-40e0-9494-c75d2e410c64/resource/1d8845d2-9a88-4b9f-a25d-81a9cbec028f/download/ident_2018_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:50Z"
+  },
+  "cra_charities_2019": {
+    "dataset_id": "21118663-1847-48ce-81ce-1ac7cff674c0",
+    "files": {
+      "ident.csv": {
+        "bytes": 13462697,
+        "publisher_last_modified": "2026-05-27T17:41:44.688768",
+        "resource_id": "639deb12-0b4c-4166-a9e5-d6bf58c94e69",
+        "rows": 84871,
+        "sha256": "82497307e6f9b6163de44f9d06ff9419037a9dffd1c3a098ef0eba9c07e1be95",
+        "url": "https://open.canada.ca/data/dataset/21118663-1847-48ce-81ce-1ac7cff674c0/resource/639deb12-0b4c-4166-a9e5-d6bf58c94e69/download/ident_2019_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:51Z"
+  },
+  "cra_charities_2020": {
+    "dataset_id": "5577f7aa-7a96-4c59-bc01-47ad54203930",
+    "files": {
+      "ident.csv": {
+        "bytes": 13418057,
+        "publisher_last_modified": "2026-11-12T20:35:33.648806",
+        "resource_id": "2b9adf8a-1cf5-4019-8e75-9fe6ed50892b",
+        "rows": 84814,
+        "sha256": "3008dc427a6f0736da82f85e6a779862b47918197751250208c948c1885c119f",
+        "url": "https://open.canada.ca/data/dataset/5577f7aa-7a96-4c59-bc01-47ad54203930/resource/2b9adf8a-1cf5-4019-8e75-9fe6ed50892b/download/ident_2020_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:52Z"
+  },
+  "cra_charities_2021": {
+    "dataset_id": "3e8a4d9f-9a12-4498-9a0b-a5c81d3281b4",
+    "files": {
+      "ident.csv": {
+        "bytes": 13410089,
+        "publisher_last_modified": "2026-11-12T21:39:40.861297",
+        "resource_id": "40043933-3e30-4c9a-813d-ccfdacdaf5db",
+        "rows": 84880,
+        "sha256": "755d4d298940671c2e8afd5b875b7a8d198198f8069ad94da4bcd9cff05c24e2",
+        "url": "https://open.canada.ca/data/dataset/3e8a4d9f-9a12-4498-9a0b-a5c81d3281b4/resource/40043933-3e30-4c9a-813d-ccfdacdaf5db/download/ident_2021_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:53Z"
+  },
+  "cra_charities_2022": {
+    "dataset_id": "b2acb3be-c720-4329-a8c0-d4d36c8db61e",
+    "files": {
+      "ident.csv": {
+        "bytes": 13385118,
+        "publisher_last_modified": "2026-11-13T15:14:31.285323",
+        "resource_id": "4284197f-73f9-4c28-8e4f-56aeaf9414cf",
+        "rows": 84823,
+        "sha256": "a2fa336bc43834beb0fd305596e706e4d51642ed9aa149cd8af6f8e08d95ff25",
+        "url": "https://open.canada.ca/data/dataset/b2acb3be-c720-4329-a8c0-d4d36c8db61e/resource/4284197f-73f9-4c28-8e4f-56aeaf9414cf/download/ident_2022_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:54Z"
+  },
+  "cra_charities_2023": {
+    "dataset_id": "05b3abd0-e70f-4b3b-a9c5-acc436bd15b6",
+    "files": {
+      "ident.csv": {
+        "bytes": 13326572,
+        "publisher_last_modified": "2026-11-13T19:26:08.627459",
+        "resource_id": "31a52caf-fa79-4ab3-bded-1ccc7b61c17f",
+        "rows": 84585,
+        "sha256": "5cc34d277f27d02d36c77936122654062c0ec5645fe5d4385911ef76b3859376",
+        "url": "https://open.canada.ca/data/dataset/05b3abd0-e70f-4b3b-a9c5-acc436bd15b6/resource/31a52caf-fa79-4ab3-bded-1ccc7b61c17f/download/ident_2023_updated.csv"
+      }
+    },
+    "retrieved_utc": "2026-12-05T03:04:54Z"
+  },
   "cra_charities_2024": {
     "dataset_id": "80c00cdb-1358-415c-bb8b-0de7f12675b8",
     "files": {

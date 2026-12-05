@@ -54,9 +54,12 @@ def fetch_package(api: str, dataset_id: str) -> dict:
         return json.load(resp)["result"]
 
 
-def http_download(url: str, dest: Path) -> None:
+def http_download(url: str, dest: Path) -> int | None:
+    """Save the file; return the Content-Length of the response that served it, if sent."""
     with _open(url) as resp, open(dest, "wb") as out:
         shutil.copyfileobj(resp, out)
+        length = resp.headers.get("Content-Length")
+    return int(length) if length is not None else None
 
 
 def select_resource(package: dict, pattern: str) -> dict:
@@ -68,12 +71,21 @@ def select_resource(package: dict, pattern: str) -> dict:
     return hits[0]
 
 
-def check_bytes(path: Path, stated, name: str) -> int:
-    if stated is None:
-        raise IngestError(f"{name}: the catalogue states no size, so completeness is unchecked")
+def check_bytes(path: Path, stated, name: str, served: int | None = None) -> int:
+    """The file's size, checked against the catalogue's, or else the server's Content-Length.
+
+    Most of CRA's yearly lists before 2017 state no size in the catalogue.
+    """
     actual = path.stat().st_size
-    if actual != int(stated):
-        raise IngestError(f"{name}: got {actual} bytes, the catalogue states {stated}")
+    if stated is not None:
+        if actual != int(stated):
+            raise IngestError(f"{name}: got {actual} bytes, the catalogue states {stated}")
+        return actual
+    if served is None:
+        raise IngestError(f"{name}: the catalogue states no size and the server sent no "
+                          f"Content-Length, so completeness is unchecked")
+    if actual != served:
+        raise IngestError(f"{name}: got {actual} bytes, the server's Content-Length is {served}")
     return actual
 
 
@@ -96,7 +108,7 @@ def sha256_of(path: Path) -> str:
 
 def ingest(source: str, package: dict, files: dict[str, FileSpec], *, base_url: str = "",
            raw_dir: Path = RAW_DIR, manifest_path: Path = MANIFEST,
-           download: Callable[[str, Path], None] = http_download,
+           download: Callable[[str, Path], int | None] = http_download,
            refuse: re.Pattern | None = None) -> dict:
     """Download and verify every file of one source, then record the run."""
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
@@ -114,8 +126,8 @@ def ingest(source: str, package: dict, files: dict[str, FileSpec], *, base_url: 
                 raise IngestError(f"{name}: {url} is a file this project never downloads")
             part = dest_dir / f"{name}.part"
             parts.append(part)
-            download(url, part)
-            size = check_bytes(part, resource.get("size"), name)
+            served = download(url, part)
+            size = check_bytes(part, resource.get("size"), name, served)
             rows = spec.check(part)
             check_floor(rows, previous.get(name, {}).get("rows"), name)
             entries[name] = {
@@ -143,19 +155,23 @@ def ingest(source: str, package: dict, files: dict[str, FileSpec], *, base_url: 
     return manifest[source]
 
 
-def run(source: str, api: str, dataset_id: str, files: dict[str, FileSpec],
+def run(jobs: list[tuple[str, str, dict[str, FileSpec]]], api: str,
         description: str, refuse: re.Pattern | None = None) -> int:
-    """Command-line entry shared by the per-source modules."""
+    """Command-line entry shared by the per-source modules: (source, dataset id, files) each.
+
+    Each source is all-or-nothing on its own; the first failure stops the run.
+    """
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--raw-dir", type=Path, default=RAW_DIR)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--log-level", default="INFO")
     args = parser.parse_args()
     logging.basicConfig(level=args.log_level, format="%(asctime)s %(levelname)s %(message)s")
-    try:
-        ingest(source, fetch_package(api, dataset_id), files, base_url=api,
-               raw_dir=args.raw_dir, manifest_path=args.manifest, refuse=refuse)
-    except IngestError as err:
-        log.error("failed source=%s: %s", source, err)
-        return 1
+    for source, dataset_id, files in jobs:
+        try:
+            ingest(source, fetch_package(api, dataset_id), files, base_url=api,
+                   raw_dir=args.raw_dir, manifest_path=args.manifest, refuse=refuse)
+        except IngestError as err:
+            log.error("failed source=%s: %s", source, err)
+            return 1
     return 0
