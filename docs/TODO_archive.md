@@ -8,6 +8,13 @@ Items are verbatim as they were closed, newest-moved first in the order they app
 
 ---
 
+- [x] **T-6. Registration age** on the card and as a filter (owner chose both, 2026-12-05; `docs/DECISIONS.md` 2026-12-05). The stand-in is the first CRA yearly list a charity is on: no CRA source carries a registration date (`data/DATA.md` §"CRA List of Charities, earlier years"). **Step 1 done** on branch `t6-cra-history`: `src/download_cra.py` fetches the 1990–2023 Identification files into `data/raw/cra_charities_<year>/`. **Step 2, still to do:**
+  - `src/build_orgs.py`: new column `listed_since` (first year with the BN, 1990–2024) and flag `listing_gap` (missing from a year between that and 2024). Read the history files as `download_cra.HISTORY_ENCODING`; a missing year stops the build. Add the column to the test's `ALLOWED_COLUMNS` too.
+  - `src/build_site_data.py`: field `listed_since` (int) in `FIELDS` and in `tests/test_site_data_file.py`; source header `listed_since_from: 1990` and `list_year: 2024`, so the page can say "1990 or earlier" and compute bands.
+  - `site/app.js` + `site/index.html`: card line "On CRA's charity list since YEAR" ("since 1990 or earlier" at the floor); filter "On CRA's list since" with bands from `list_year`: last 5 lists (2020–2024, 260 orgs), 2010–2019 (439), 1991–2009 (807), 1990 or earlier (924); add to `state`, `matches`, `filtering`, `bind` and Reset; `FLAG_TEXT` for `listing_gap`.
+  - Guards: the floor marker exactly when the first year is 1990; every org on the 2024 list; a raw-data test recounting `listed_since` independently. Break each on purpose.
+  - Docs: `docs/ASSUMPTIONS.md` row (first-listed year ≈ registration year, unproven: runs late by the time to a first return, likely 0–2 years); `docs/SPEC_map.md` card and filter lines (synced file).
+
 - [x] **T-5. Name the broad themes.** Closed 2026-12-04: named in `data/theme_names.csv` (49 themes, 39 names, 8 groups), themes frozen; `docs/SPEC_map.md` §4, DECISIONS 2026-12-04. `src/themes.py` (2026-12-02) gives 49 themes labelled by their three most distinctive words, e.g. `pastoral · weekly · care`. Name them with the owner. Names need a home that survives a rerun: match new themes to old ones by shared members before reusing a name. About 12 of the 49 are church themes; decide whether to merge them.
 
 - [x] **Decide the fix for gift links that name the wrong charity** — DONE 2026-11-27: caption on the card plus a local guard on the size (`docs/DECISIONS.md`) (2026-11-26 audit, L2 CONDITIONAL): caption only, withhold a link on a name mismatch, or a hand-kept exception list. Options and recommendation in `docs/FINDINGS_gift_links.md`; premise A2 in `docs/ASSUMPTIONS.md`.

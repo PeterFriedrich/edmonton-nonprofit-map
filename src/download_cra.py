@@ -20,7 +20,8 @@ from ckan_download import FileSpec, IngestError, run
 API = "https://open.canada.ca/data/api/3/action/"
 # One dataset per year; this is the 2024 list.
 DATASET_ID = "80c00cdb-1358-415c-bb8b-0de7f12675b8"
-SOURCE = "cra_charities_2024"
+LIST_YEAR = 2024
+SOURCE = f"cra_charities_{LIST_YEAR}"
 
 # The earlier yearly lists, each its own dataset. 1990 is the first CRA publishes.
 HISTORY = {

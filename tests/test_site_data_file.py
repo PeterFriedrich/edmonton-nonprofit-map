@@ -23,7 +23,7 @@ THEME_NAMES = ROOT / "data" / "theme_names.csv"
 ALLOWED_FIELDS = [
     "bn", "name", "legal_name", "designation", "municipality", "area",
     "category_code", "category", "sub_category", "theme", "theme_group", "fpe",
-    "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time",
+    "revenue_band", "has_paid_staff", "staff_full_time", "staff_part_time", "listed_since",
     "x", "y", "neighbours", "description", "website",
     "gives_to", "receives_from", "gives_outside", "flags",
 ]
@@ -34,7 +34,7 @@ KNOWN_FLAGS = {
     "revenue_not_reported", "revenue_negative", "staff_not_reported", "paid_staff_not_reported",
     "paid_staff_zero_positions", "no_financial_row", "no_general_info_row", "no_compensation_row",
     "multiple_periods", "periods_differ", "category_not_decoded", "sub_category_not_decoded",
-    "designation_not_decoded",
+    "designation_not_decoded", "listing_gap",
     # src/layout.py
     "no_description", "short_description", "shared_description", "no_other_description",
     # src/build_site_data.py
@@ -72,6 +72,17 @@ def test_no_field_names_a_person():
 def test_source_names_the_cra_pull(doc):
     assert set(doc) == {"source", "orgs"}
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", doc["source"]["cra_retrieved_utc"])
+
+
+def test_listed_since_is_a_list_year_within_the_header_range(doc, orgs):
+    """The page shows "1990 or earlier" at listed_since_from and bands back from list_year."""
+    lo, hi = doc["source"]["listed_since_from"], doc["source"]["list_year"]
+    assert (lo, hi) == (1990, 2024)
+    years = [o["listed_since"] for o in orgs]
+    assert all(type(y) is int and lo <= y <= hi for y in years)
+    assert min(years) == lo and max(years) == hi
+    # A charity first on the current list has no earlier list to be missing from.
+    assert not [o["bn"] for o in orgs if o["listed_since"] == hi and "listing_gap" in o["flags"]]
 
 
 def test_one_entry_per_layout_row_in_the_same_order(orgs, layout_rows):

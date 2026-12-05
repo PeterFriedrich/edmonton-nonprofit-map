@@ -40,6 +40,7 @@
     sub_category_not_decoded: "Its CRA sub-category code is not in CRA's code list.",
     designation_not_decoded: "Its CRA designation code is not in CRA's code list.",
     no_other_description: "It is the only charity with a description, so it has no position.",
+    listing_gap: "Missing from at least one of CRA's yearly lists between its first one and the current one.",
     gift_donee_bn_malformed: "Some of its reported gifts name a recipient with no valid business number, so they are not linked here.",
   };
   const CRA_PAGE = "https://apps.cra-arc.gc.ca/ebci/hacc/srch/pub/chrtydtls/";
@@ -54,10 +55,12 @@
   let byBn = new Map();
   let placed = [];
   let sharedText = new Map();
+  // Bands of the first yearly CRA list a charity is on, set from the data's header in start().
+  let sinceBands = [], sinceFrom = 0;
   // Labels hold only lowercase words, "·", spaces and "(n)", so no label can equal this.
   const NO_THEME = "_none_";
   const THEME_GROUP = "#group:"; // a whole group of themes; names never start with # (build_site_data.py)
-  const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
+  const state = { q: "", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", since: "", head: "", selected: null, shown: PAGE_SIZE, list: null };
   // Screen = (tx + x * scale, ty - y * scale): one scale for both axes, y up.
   const view = { w: 0, h: 0, scale: 1, tx: 0, ty: 0, fit: 1 };
   let mainBox = null, allBox = null;
@@ -98,13 +101,25 @@
     else if (state.theme && (o.theme || NO_THEME) !== state.theme) return false;
     if (state.rev && (o.revenue_band || "none") !== state.rev) return false;
     if (state.staff && o.has_paid_staff !== state.staff) return false;
+    if (state.since && sinceBand(o).id !== state.since) return false;
     return true;
   }
   function nameHit(o) {
     if (!state.q) return false;
     return o._search.includes(state.q);
   }
-  function filtering() { return Boolean(state.area || state.muni || state.cat || state.theme || state.rev || state.staff); }
+  function filtering() { return Boolean(state.area || state.muni || state.cat || state.theme || state.rev || state.staff || state.since); }
+  function sinceBand(o) { return sinceBands.find((b) => o.listed_since >= b.from && o.listed_since <= b.to); }
+  // The first list CRA publishes is 1990, so a charity on it may have registered earlier.
+  function sinceText(o) { return o.listed_since === sinceFrom ? `${sinceFrom} or earlier` : String(o.listed_since); }
+  function makeSinceBands(from, last) {
+    return [
+      { id: "recent", from: last - 4, to: last, label: `${last - 4}–${last} (last 5 lists)` },
+      { id: "decade", from: last - 14, to: last - 5, label: `${last - 14}–${last - 5}` },
+      { id: "older", from: from + 1, to: last - 15, label: `${from + 1}–${last - 15}` },
+      { id: "floor", from, to: from, label: `${from} or earlier` },
+    ];
+  }
 
   // ---- map ------------------------------------------------------------------------
   function readColors() {
@@ -372,6 +387,7 @@
       el("p", { className: "meta" }, [o.category, o.sub_category].filter(Boolean).join(" · ") + (head ? ` (${head.label})` : "")),
       o.theme ? el("p", { className: "meta" }, `Theme: ${o.theme_group} › ${o.theme}`) : null,
       el("p", { className: "meta" }, `${o.area === "edmonton" ? "Edmonton" : `${o.municipality} (metro ring)`} · ${o.designation}`),
+      el("p", { className: "meta" }, `On CRA's charity list since ${sinceText(o)}`),
       el("p", { className: "meta" }, `Revenue: ${revenueText(o)} · ${staffText(o)}` + (o.fpe ? ` · fiscal year ending ${o.fpe}` : "")),
       el("div", { className: "links" },
         externalLink(CRA_PAGE + encodeURIComponent(o.bn), "CRA charity page"),
@@ -455,6 +471,7 @@
     const revs = count("revenue_band");
     fillSelect("f-rev", REVENUE.filter(([k]) => revs.has(k)).map(([k, label]) => [k, `${label} (${fmt.format(revs.get(k))})`])
       .concat(revs.has(null) ? [["none", `No band: not reported or negative (${fmt.format(revs.get(null))})`]] : []));
+    fillSelect("f-since", sinceBands.map((b) => [b.id, `${b.label} (${fmt.format(orgs.filter((o) => sinceBand(o) === b).length)})`]));
 
     const heads = $("heads");
     for (const h of HEADS) {
@@ -469,9 +486,9 @@
       if (state.selected) deselect();
       renderList(); updateStatus(); draw();
     });
-    bind("q", "q"); bind("f-area", "area"); bind("f-muni", "muni"); bind("f-cat", "cat"); bind("f-theme", "theme"); bind("f-rev", "rev"); bind("f-staff", "staff");
+    bind("q", "q"); bind("f-area", "area"); bind("f-muni", "muni"); bind("f-cat", "cat"); bind("f-theme", "theme"); bind("f-rev", "rev"); bind("f-staff", "staff"); bind("f-since", "since");
     $("reset").addEventListener("click", () => {
-      for (const [id, key] of [["q", "q"], ["f-area", "area"], ["f-muni", "muni"], ["f-cat", "cat"], ["f-theme", "theme"], ["f-rev", "rev"], ["f-staff", "staff"]]) { $(id).value = ""; state[key] = ""; }
+      for (const [id, key] of [["q", "q"], ["f-area", "area"], ["f-muni", "muni"], ["f-cat", "cat"], ["f-theme", "theme"], ["f-rev", "rev"], ["f-staff", "staff"], ["f-since", "since"]]) { $(id).value = ""; state[key] = ""; }
       state.head = ""; state.list = null; state.selected = null; state.shown = PAGE_SIZE;
       syncHeads(); renderList(); updateStatus(); fitMain(); draw();
     });
@@ -507,6 +524,8 @@
     }
     for (const [t, bns] of sharedText) if (bns.length < 2) sharedText.delete(t);
     placed = orgs.filter((o) => o.x !== null);
+    sinceFrom = doc.source.listed_since_from;
+    sinceBands = makeSinceBands(sinceFrom, doc.source.list_year);
     $("retrieved").textContent = doc.source.cra_retrieved_utc.slice(0, 10);
     buildControls();
     boxes(); readColors(); resize(false); updateStatus();

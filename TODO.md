@@ -31,12 +31,6 @@ the lines that pass.
 
 ### Later
 
-- [ ] **T-6. Registration age** on the card and as a filter (owner chose both, 2026-12-05; `docs/DECISIONS.md` 2026-12-05). The stand-in is the first CRA yearly list a charity is on: no CRA source carries a registration date (`data/DATA.md` §"CRA List of Charities, earlier years"). **Step 1 done** on branch `t6-cra-history`: `src/download_cra.py` fetches the 1990–2023 Identification files into `data/raw/cra_charities_<year>/`. **Step 2, still to do:**
-  - `src/build_orgs.py`: new column `listed_since` (first year with the BN, 1990–2024) and flag `listing_gap` (missing from a year between that and 2024). Read the history files as `download_cra.HISTORY_ENCODING`; a missing year stops the build. Add the column to the test's `ALLOWED_COLUMNS` too.
-  - `src/build_site_data.py`: field `listed_since` (int) in `FIELDS` and in `tests/test_site_data_file.py`; source header `listed_since_from: 1990` and `list_year: 2024`, so the page can say "1990 or earlier" and compute bands.
-  - `site/app.js` + `site/index.html`: card line "On CRA's charity list since YEAR" ("since 1990 or earlier" at the floor); filter "On CRA's list since" with bands from `list_year`: last 5 lists (2020–2024, 260 orgs), 2010–2019 (439), 1991–2009 (807), 1990 or earlier (924); add to `state`, `matches`, `filtering`, `bind` and Reset; `FLAG_TEXT` for `listing_gap`.
-  - Guards: the floor marker exactly when the first year is 1990; every org on the 2024 list; a raw-data test recounting `listed_since` independently. Break each on purpose.
-  - Docs: `docs/ASSUMPTIONS.md` row (first-listed year ≈ registration year, unproven: runs late by the time to a first return, likely 0–2 years); `docs/SPEC_map.md` card and filter lines (synced file).
 - [ ] **T-7. Fine groups and overlap on the page.** `data/processed/themes.csv` stores a fine group per themed org (348 groups holding 1,404 orgs) and `near_themes` (1,051 orgs have one). Not shown yet; wait for use of the broad themes. Since 2026-12-04 themes are frozen, and orgs placed later by their neighbours get no fine group. Possible forms: tags on the card, a second level under the Theme filter.
 - [ ] **T-8. Recheck the CRA 2025 list** (dataset `4b60228a-2b78-45d3-8e05-f7150b8fe8d8`). On 2026-12-05 it held 79,174 Identification rows against 84,057 for 2024, and 2,239 of the 2,430 map charities, so it was still filling. Move the map to it (and 2024 into `HISTORY`) once its count is near 2024's.
 - [ ] **T-2. Registry-only tier:** the Alberta listing's active non-profits that are not CRA charities, as name-only entries. Name matching measured 2026-11-29: about 6,590 entries would remain. The proposal and four owner decisions are in `docs/PLAN_registry_tier.md`. No code until the owner decides.
@@ -51,6 +45,8 @@ the lines that pass.
 ## Done
 
 Closed items moved out of `## Open work` live in **`docs/TODO_archive.md`** — one line each below, reasoning there.
+
+- [x] **T-6. Registration age** — 2026-12-05 · `docs/TODO_archive.md`
 
 - [x] **T-5. Name the broad themes.** — CLOSED 2026-12-04 · `docs/TODO_archive.md`
 

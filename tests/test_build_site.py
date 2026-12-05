@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -114,3 +115,50 @@ def test_the_page_loads_no_third_party_script_or_style():
     html = (SITE / "index.html").read_text(encoding="utf-8")
     assert re.findall(r'<(?:script|link)[^>]+(?:src|href)="(?:https?:)?//', html) == []
     assert "Content-Security-Policy" in html and "script-src 'self'" in html
+
+
+def _js_function(code: str, name: str) -> str:
+    start = code.index(f"  function {name}(")
+    depth, i = 0, code.index("{", start)
+    while True:
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        if depth == 0:
+            return code[start:i + 1]
+        i += 1
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_listed_since_bands_and_floor_marker_on_the_page(tmp_path):
+    """Runs the page's own band and card-text functions on the committed data.
+
+    The bands must split every org once, as the T-6 plan sets them for the 2024
+    list; "or earlier" must appear exactly when the first list is 1990, the
+    first CRA publishes.
+    """
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    script = tmp_path / "since.js"
+    script.write_text("let sinceBands = [], sinceFrom = 0;\n"
+                      + "\n".join(_js_function(code, n) for n in ("makeSinceBands", "sinceBand", "sinceText"))
+                      + """
+const doc = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
+sinceFrom = doc.source.listed_since_from;
+sinceBands = makeSinceBands(sinceFrom, doc.source.list_year);
+console.log(JSON.stringify({
+  bands: sinceBands.map((b) => [b.id, b.label]),
+  inBands: doc.orgs.map((o) => sinceBands.filter((b) => o.listed_since >= b.from && o.listed_since <= b.to).length),
+  band: doc.orgs.map((o) => sinceBand(o).id),
+  text: doc.orgs.map(sinceText),
+}));
+""", encoding="utf-8")
+    out = subprocess.run(["node", str(script), str(SITE / "data" / "orgs.json")],
+                         capture_output=True, text=True, check=True)
+    got = json.loads(out.stdout)
+    data = json.loads((SITE / "data" / "orgs.json").read_text(encoding="utf-8"))
+    years = [o["listed_since"] for o in data["orgs"]]
+    assert got["bands"] == [["recent", "2020–2024 (last 5 lists)"], ["decade", "2010–2019"],
+                            ["older", "1991–2009"], ["floor", "1990 or earlier"]]
+    assert set(got["inBands"]) == {1}
+    want = ["recent" if y >= 2020 else "decade" if y >= 2010 else "older" if y > 1990 else "floor" for y in years]
+    assert got["band"] == want
+    assert [t.endswith("or earlier") for t in got["text"]] == [y == 1990 for y in years]
+    assert [t[:4] for t in got["text"]] == [str(y) for y in years]
