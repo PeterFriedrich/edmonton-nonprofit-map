@@ -77,7 +77,9 @@ def listed_years(history_root: Path, keep: set[str]) -> dict[str, list[int]]:
         if not path.exists():
             raise FileNotFoundError(f"{path} is missing: run src/download_cra.py")
         with open(path, encoding=download_cra.HISTORY_ENCODING, newline="") as f:
-            for row in csv.DictReader(f):
+            reader = csv.DictReader(f)
+            reader.fieldnames = [k.strip() for k in reader.fieldnames or []]
+            for row in reader:
                 if row["BN"] in keep:
                     years[row["BN"]].append(year)
     return years

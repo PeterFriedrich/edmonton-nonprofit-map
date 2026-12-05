@@ -101,7 +101,7 @@
     else if (state.theme && (o.theme || NO_THEME) !== state.theme) return false;
     if (state.rev && (o.revenue_band || "none") !== state.rev) return false;
     if (state.staff && o.has_paid_staff !== state.staff) return false;
-    if (state.since && sinceBand(o).id !== state.since) return false;
+    if (state.since && sinceBand(o)?.id !== state.since) return false;
     return true;
   }
   function nameHit(o) {

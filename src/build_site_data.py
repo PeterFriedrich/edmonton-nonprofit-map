@@ -32,7 +32,7 @@ import layout
 
 ROOT = Path(__file__).resolve().parent.parent
 PROCESSED = ROOT / "data" / "processed"
-RAW_DIR = ROOT / "data" / "raw" / "cra_charities_2024"
+RAW_DIR = ROOT / "data" / "raw" / download_cra.SOURCE
 MANIFEST = ROOT / "data" / "raw_manifest.json"
 THEME_NAMES = ROOT / "data" / "theme_names.csv"
 THEME_NAMES_COLUMNS = ["theme", "draft_label", "name", "group"]
@@ -247,7 +247,7 @@ def main() -> int:
                               {o["bn"]: o["fpe"] for o in orgs})
     names = theme_names(theme_rows, embed_programs.read_csv(args.theme_names))
     rows = build(orgs, layout_rows, text, urls, unusable, gifts, theme_rows, names)
-    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))["cra_charities_2024"]
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))[download_cra.SOURCE]
     # The page reads "since 1990 or earlier" at the floor and bands years back from the list year.
     source = {"cra_dataset_id": manifest["dataset_id"], "cra_retrieved_utc": manifest["retrieved_utc"],
               "listed_since_from": min(download_cra.HISTORY), "list_year": download_cra.LIST_YEAR}

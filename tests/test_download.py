@@ -237,3 +237,18 @@ def test_committed_manifest_covers_every_history_year():
         files = manifest[download_cra.HISTORY_SOURCE.format(year=year)]["files"]
         assert set(files) == set(download_cra.HISTORY_FILES), year
         assert files["ident.csv"]["rows"] > 0 and re.fullmatch(r"[0-9a-f]{64}", files["ident.csv"]["sha256"])
+
+
+def test_the_list_year_is_named_only_in_download_cra():
+    """Moving the map to a new list (T-8) is one edit to LIST_YEAR: a module that
+    spells out "cra_charities_2024" would keep reading, or labelling, the old one."""
+    import ast
+    hits = []
+    for path in sorted((ROOT / "src").glob("*.py")):
+        if path.name == "download_cra.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) \
+                    and re.fullmatch(r"cra_charities_\d{4}", node.value):
+                hits.append(f"{path.name}:{node.lineno}")
+    assert hits == []
