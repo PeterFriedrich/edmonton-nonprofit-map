@@ -50,6 +50,9 @@ DATE = re.compile(r"^(\d{4})/\d{2}/\d{2}$")
 SUFFIX = re.compile(r"(?: (?:INC|INCORPORATED|LTD|LIMITED|CORP|CORPORATION|CO|COMPANY|LTEE))+$")
 # Words a loose match ignores, besides the charity's own place words.
 LOOSE_DROP = {"OF", "IN", "AT", "THE", "AND", "SOCIETY", "ASSOCIATION", "SOCIETE"}
+# A city spelling the loose match keeps: STRATHCONA is also an Edmonton neighbourhood
+# name (Old Strathcona, Strathcona Place), and dropping it leaves keys as bare as PLACE.
+KEEP_IN_NAME = {"STRATHCONA"}
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +103,7 @@ def place_phrases(place: dict[str, tuple[str, str]]) -> dict[str, list[str]]:
     """Municipality -> its city spellings and its own name, longest first, as _plain text."""
     phrases = defaultdict(set)
     for city, (municipality, _) in place.items():
-        phrases[municipality] |= {_plain(city), _plain(municipality)}
+        phrases[municipality] |= {_plain(city), _plain(municipality)} - KEEP_IN_NAME
     return {m: sorted(p, key=len, reverse=True) for m, p in phrases.items()}
 
 

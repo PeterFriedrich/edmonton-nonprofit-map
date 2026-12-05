@@ -213,3 +213,49 @@ console.log(JSON.stringify({bad: bad.length, all, ring, stal20, want, soc,
     assert r["ring"] == r["wantRing"] > 0
     assert r["stal20"] == r["want"] > 0
     assert r["soc"] == r["wantSoc"] > 0
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_back_from_the_name_only_list_clears_its_own_filters(tmp_path):
+    """Off screen, the list's Legal type and Registered choices would still narrow
+    the search hint's count, with no control left to show why."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    script = tmp_path / "back.js"
+    script.write_text(
+        'const PAGE_SIZE = 50;\nlet state = {list: "registry", regType: "Alberta Society", regYear: "2020", shown: 200};\n'
+        'let registry = null, registryError = "HTTP 503";\nconst got = [], results = {append: (...xs) => got.push(...xs)};\n'
+        "function el(tag, props, ...kids) { return {tag, props, kids}; }\nfunction renderList() {}\nfunction loadRegistry() {}\n"
+        + _js_function(code, "renderRegistry")
+        + '\nrenderRegistry();\ngot.find((x) => x.props && x.props.className === "link-button back").props.onclick();\n'
+        "console.log(JSON.stringify(state));\n", encoding="utf-8")
+    out = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == {"list": None, "regType": "", "regYear": "", "shown": 50}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_the_search_hint_says_what_its_count_covers(tmp_path):
+    """The hint's count ignores the charity-only filters, so with one set it must not
+    say "also match"; a failed load says so instead of dropping the hint."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    script = tmp_path / "hint.js"
+    script.write_text(
+        'const fmt = new Intl.NumberFormat("en-CA");\n'
+        'let state = {q: "club", area: "", muni: "", cat: "", theme: "", rev: "", staff: "", since: "", regType: "", regYear: ""};\n'
+        'let registryError = "", registry = {entries: [{name: "A CLUB", _search: "a club", area: "edmonton", '
+        'municipality: "Edmonton", legal_type: "Alberta Society", registered: 2001}]};\n'
+        "function el(tag, props, ...kids) { return {tag, props, kids}; }\nfunction openRegistry() {}\nfunction loadRegistry() {}\n"
+        + "\n".join(_js_function(code, n) for n in ("regDecade", "registryMatches", "registryHint"))
+        + """
+const text = (p) => (p.kids[0].kids ? p.kids[0].kids[0] : p.kids[0]);
+const plain = text(registryHint());
+state.cat = "Religion"; const filtered = text(registryHint());
+registryError = "HTTP 503"; const failed = text(registryHint());
+console.log(JSON.stringify({plain, filtered, failed}));
+""", encoding="utf-8")
+    out = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    r = json.loads(out.stdout)
+    assert r["plain"] == "1 name-only non-profit (not charities) also matches"
+    assert "also" not in r["filtered"] and "charity filters don't apply" in r["filtered"]
+    assert r["failed"].startswith("Could not load the name-only list (HTTP 503)")

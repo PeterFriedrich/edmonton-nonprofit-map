@@ -84,6 +84,16 @@ def test_a_place_word_is_dropped_only_for_the_charitys_own_municipality():
     assert counts["match_loose"] == 1
 
 
+
+def test_strathcona_stays_in_an_edmonton_charitys_loose_name():
+    """STRATHCONA is an Edmonton city spelling and a neighbourhood name; dropped,
+    STRATHCONA PLACE would become PLACE and swallow any Edmonton ... PLACE."""
+    orgs = [org("1", "STRATHCONA PLACE")]
+    listing = [row("EDMONTON PLACE SOCIETY"), row("STRATHCONA PLACE SOCIETY OF EDMONTON")]
+    entries, counts, _ = run(listing, [cra("1", "X")], orgs)
+    assert names(entries) == ["EDMONTON PLACE SOCIETY"]
+    assert counts["match_loose"] == 1
+
 def test_the_loose_match_reads_accents_saint_and_society_alike():
     orgs = [org("1", "Société Saint-Jean", "Edmonton")]
     entries, counts, _ = run([row("SOCIETE ST JEAN"), row("ST JEAN ASSOCIATION")], [cra("1", "X")], orgs)
