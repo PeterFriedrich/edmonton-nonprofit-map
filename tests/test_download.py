@@ -177,3 +177,63 @@ def test_qualified_donees_pattern_leaves_out_the_non_qualified_file():
                              ("non_qualified_donees_2024_updated.csv", "qualified_donees_2024_updated.csv")]}
     hit = cd.select_resource(package, download_cra.FILES["qualified_donees.csv"].pattern)
     assert hit["url"].endswith("/qualified_donees_2024_updated.csv")
+
+
+# --- the yearly history (first-listed year) ---------------------------------------
+
+def test_served_length_stands_in_when_the_catalogue_states_no_size(tmp_path):
+    path = tmp_path / "f"
+    path.write_bytes(b"12345")
+    assert cd.check_bytes(path, None, "f", served=5) == 5
+    with pytest.raises(cd.IngestError, match="Content-Length is 6"):
+        cd.check_bytes(path, None, "f", served=6)
+    with pytest.raises(cd.IngestError, match="states no size"):
+        cd.check_bytes(path, None, "f", served=None)
+    # The catalogue's size wins when both are given.
+    with pytest.raises(cd.IngestError, match="the catalogue states 4"):
+        cd.check_bytes(path, 4, "f", served=5)
+
+
+def test_short_download_against_served_length_keeps_the_previous_run(tmp_path):
+    body = _ident(_bns(20))
+
+    def run(served):
+        def download(url, dest):
+            dest.write_bytes(body)
+            return served
+        package = {"id": "d", "resources": [{"id": "r", "url": "/download/ident_2009.csv",
+                                             "last_modified": "x", "size": None}]}
+        return cd.ingest("src1", package, download_cra.HISTORY_FILES, raw_dir=tmp_path / "raw",
+                         manifest_path=tmp_path / "manifest.json", download=download)
+
+    run(len(body))
+    before = _state(tmp_path)
+    with pytest.raises(cd.IngestError, match="Content-Length"):
+        run(len(body) + 1)
+    assert _state(tmp_path) == before
+
+
+def test_history_covers_every_year_from_1990_to_the_one_before_the_main_list():
+    assert sorted(download_cra.HISTORY) == list(range(1990, 2024))
+    assert len(set(download_cra.HISTORY.values())) == len(download_cra.HISTORY)
+    assert download_cra.DATASET_ID not in download_cra.HISTORY.values()
+
+
+def test_history_check_reads_a_latin1_file(tmp_path):
+    path = tmp_path / "ident.csv.part"
+    path.write_bytes("BN,Legal Name\n000000001RR0001,Société\n".encode("latin-1"))
+    assert download_cra.HISTORY_FILES["ident.csv"].check(path) == 1
+    with pytest.raises(cd.IngestError, match="not utf-8"):
+        download_cra.FILES["ident.csv"].check(path)
+
+
+def test_history_pattern_leaves_out_the_directors_file():
+    assert not re.search(download_cra.HISTORY_FILES["ident.csv"].pattern, "director_updated.csv")
+
+
+def test_committed_manifest_covers_every_history_year():
+    manifest = json.loads(cd.MANIFEST.read_text())
+    for year in download_cra.HISTORY:
+        files = manifest[download_cra.HISTORY_SOURCE.format(year=year)]["files"]
+        assert set(files) == set(download_cra.HISTORY_FILES), year
+        assert files["ident.csv"]["rows"] > 0 and re.fullmatch(r"[0-9a-f]{64}", files["ident.csv"]["sha256"])

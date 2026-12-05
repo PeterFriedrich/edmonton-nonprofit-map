@@ -54,4 +54,4 @@ FILES = {
 }
 
 if __name__ == "__main__":
-    sys.exit(run(SOURCE, API, DATASET_ID, FILES, __doc__.splitlines()[0]))
+    sys.exit(run([(SOURCE, DATASET_ID, FILES)], API, __doc__.splitlines()[0]))
