@@ -11,7 +11,8 @@ session ritual.
 
 So this replaces the instruction with the measurement: **commits touching
 substantive paths that landed after the newest handoff's own last commit**, plus
-uncommitted work in those paths. When nothing is owed it prints NOTHING, which is
+uncommitted work in those paths. Commits already on the trunk when the handoff
+merged and older than its commit count as recorded (`_unrecorded_since`, F18). When nothing is owed it prints NOTHING, which is
 what makes the message worth reading when it appears.
 
 ⚠️ **Silence here is not "the handoff is complete", only "no code has moved since
@@ -59,7 +60,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Set, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 SUMMARIES = ROOT / "session-summary"
@@ -74,6 +75,15 @@ SUBSTANTIVE = ("src", "tests", "tools", "scripts", "web", ".github", "main.py")
 # uncounted (edmonton-tax-viz found 225); the owner approves each prune and asked
 # to be told at 90. Ported from edmonton-tax-viz PR #727.
 BRANCH_REMINDER_AT = 90
+
+# A repo with a second Claude session on a worktree (`~/<repo>-<role>`, see the
+# server CLAUDE.md) lists the role here, and that session ends its handoff
+# names with `-<role>`. tests/test_loaded_path.py reads this same tuple to keep
+# 3 handoffs per role (DECISIONS 2026-11-30). Roles are listed, not parsed: the
+# text after a session number is often a topic slug (`_S12_pages-deploy-split`).
+# It lives here, not in the test, because this hook may run on Python 3.6 and
+# can't import a test module.
+ROLES = ()  # type: Tuple[str, ...]
 
 
 def _git(*args):
@@ -92,12 +102,111 @@ def _git(*args):
     return proc.stdout if proc.returncode == 0 else None
 
 
-def newest_handoff():
+def role_of(name, roles=None):
+    # type: (str, Optional[Tuple[str, ...]]) -> str
+    """A handoff's role: a listed `-<role>` or `_<role>` suffix, else "main"."""
+    stem = name[:-3]
+    for r in ROLES if roles is None else roles:
+        if stem.endswith(("-" + r, "_" + r)):
+            return r
+    return "main"
+
+
+def session_role():
+    # type: () -> str
+    """This checkout's role: a worktree named `<main clone>-<role>` for a
+    listed role, else "main". Offline: one `git rev-parse`."""
+    if not ROLES:
+        return "main"
+    out = _git("rev-parse", "--git-common-dir")
+    if not out or not out.strip():
+        return "main"
+    common = Path(out.strip())
+    main = (common if common.is_absolute() else ROOT / common).resolve().parent.name
+    for r in ROLES:
+        if ROOT.name == main + "-" + r:
+            return r
+    return "main"
+
+
+def newest_handoff(role="main"):
     try:
-        files = sorted(SUMMARIES.glob("*.md"))
+        files = sorted(f for f in SUMMARIES.glob("*.md") if role_of(f.name) == role)
     except OSError:
         return None
     return files[-1] if files else None
+
+
+def own_commits_since(sha):
+    # type: (str) -> Optional[List[str]]
+    """Commits made in THIS checkout after `sha`'s commit time, from its own
+    HEAD reflog (each worktree keeps one), touching SUBSTANTIVE paths.
+
+    With two sessions on one repo, `sha..HEAD` holds the other session's merged
+    work too, and the notice would fire on it nearly every session. The reflog
+    holds only what was committed here, and counting commits made rather than
+    what's on HEAD keeps a squash merge from hiding them. Only `commit…`
+    entries count: a rebase or cherry-pick copies a commit whose original
+    `commit:` entry is already here, and `merge`/`pull` bring in others' work.
+    Limit: a fresh clone has an empty reflog, so it stays silent there."""
+    t = _git("log", "-1", "--format=%ct", sha)
+    refl = _git("reflog", "--format=%H %ct %gs")
+    if not t or not t.strip() or refl is None:
+        return None
+    since = int(t.strip())
+    shas = []  # type: List[str]
+    for ln in refl.split("\n"):
+        parts = ln.split(" ", 2)
+        if (len(parts) == 3 and parts[2].startswith("commit")
+                and int(parts[1]) >= since and parts[0] not in shas):
+            shas.append(parts[0])
+    if not shas:
+        return []
+    # --ignore-missing: an abandoned commit may have been garbage-collected.
+    out = _git("log", "--no-walk", "--ignore-missing", "--no-merges",
+               "--format=%h %s", *shas, "--", *SUBSTANTIVE)
+    if out is None:
+        return None
+    return [ln for ln in out.strip().split("\n") if ln]
+
+
+def _unrecorded_since(last):
+    # type: (str) -> Optional[List[str]]
+    """Substantive commits in `last..HEAD`, less those already on the trunk
+    when the handoff merged that are older than the handoff commit.
+
+    A handoff PR cut before the last work PR merged leaves that work outside
+    its ancestry, so `..HEAD` alone reported it (F18). Time alone isn't the
+    test: a commit's time is its machine's clock, and a branch made before the
+    handoff but merged after it is unrecorded work. So the time cutoff applies
+    only to what had already landed when the handoff merged. Left open: work
+    from another clone that merged between the handoff's commit and its merge.
+    `>=` keeps a commit made in the handoff's own second."""
+    t = _git("log", "-1", "--format=%ct", last)
+    # --no-merges: a merge commit restates its branch's changes, and counting
+    # both reports every PR twice.
+    out = _git("log", "--no-merges", "--format=%H %ct %h %s",
+               f"{last}..HEAD", "--", *SUBSTANTIVE)
+    # The oldest first-parent descendant of `last` is the commit that landed
+    # it; its first parent is the trunk just before.
+    path = _git("rev-list", "--first-parent", "--ancestry-path",
+                f"{last}..HEAD")
+    if out is None or path is None or not t or not t.strip():
+        return None
+    since = int(t.strip())
+    landed = set()  # type: Set[str]
+    if path.strip():
+        pre = _git("rev-list", f"{last}..{path.split()[-1]}^1")
+        if pre is None:
+            return None
+        landed = set(pre.split())
+    commits = []  # type: List[str]
+    for ln in out.strip().split("\n"):
+        parts = ln.split(" ", 2)
+        if len(parts) == 3 and (parts[0] not in landed
+                                or int(parts[1]) >= since):
+            commits.append(parts[2])
+    return commits
 
 
 def gap():
@@ -108,7 +217,7 @@ def gap():
     runs from a hook whose fallback interpreter is the system `python3`, which
     can be as old as **3.6** (Oracle Linux 8). A report can demand an
     interpreter; a hook cannot."""
-    handoff = newest_handoff()
+    handoff = newest_handoff(session_role())
     if handoff is None:
         return None
 
@@ -117,20 +226,24 @@ def gap():
     if not last or not last.strip():
         return None  # never committed, or no history for it (shallow clone)
 
-    # --no-merges: a merge commit restates its branch's changes, and counting
-    # both reports every PR twice.
-    out = _git("log", "--no-merges", "--format=%h %s",
-               f"{last.strip()}..HEAD", "--", *SUBSTANTIVE)
-    if out is None:
-        return None
-    commits = [ln for ln in out.strip().split("\n") if ln]
+    if ROLES:
+        commits = own_commits_since(last.strip())
+        if commits is None:
+            return None
+    else:
+        # --no-merges: a merge commit restates its branch's changes, and
+        # counting both reports every PR twice.
+        commits = _unrecorded_since(last.strip())
+        if commits is None:
+            return None
 
     status = _git("status", "--porcelain", "--", *SUBSTANTIVE)
     dirty = len([ln for ln in (status or "").strip().split("\n") if ln])
 
     if not commits and not dirty:
         return None
-    return {"handoff": handoff.name, "commits": commits, "dirty": dirty}
+    return {"handoff": handoff.name, "commits": commits, "dirty": dirty,
+            "own": bool(ROLES)}
 
 
 def merged_branch_reminder():
@@ -223,7 +336,8 @@ def message(g, at_start=False):
         bits.append(f"{g['dirty']} uncommitted file(s) in those paths")
     what = " and ".join(bits)
     lines = [
-        f"⚠️ {what} landed after `session-summary/{g['handoff']}` was last "
+        f"⚠️ {what} {'were made in this checkout' if g.get('own') else 'landed'}"
+        f" after `session-summary/{g['handoff']}` was last "
         f"committed — that handoff records none of it.",
     ]
     for c in g["commits"][:5]:
