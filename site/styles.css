@@ -147,6 +147,19 @@ a { color: var(--accent); }
 .panel .filter-row select { font: inherit; font-size: 0.9rem; max-width: 14rem; }
 .back { margin-bottom: 6px; padding-left: 0; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; }
+.action-button {
+  font: inherit; font-size: 0.9rem; color: var(--ink); background: var(--page);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; min-height: 36px; cursor: pointer;
+}
+.shortlist-control { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.list li.with-remove { display: flex; align-items: center; }
+.list li.with-remove > button:first-child { flex: 1 1 auto; min-width: 0; }
+.list .remove { width: auto; flex: none; font-size: 0.85rem; color: var(--accent); }
+.share { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.share input {
+  font: inherit; font-size: 0.85rem; flex: 1 1 200px; min-width: 0; color: var(--ink); background: var(--page);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; min-height: 36px;
+}
 
 .foot { color: var(--muted); font-size: 0.8rem; margin-top: 12px; margin-bottom: 16px; }
 

@@ -1,6 +1,8 @@
 """The Pages build (scripts/build_site.py) and the page's text-only rendering rule."""
 
+import csv
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -259,3 +261,79 @@ console.log(JSON.stringify({plain, filtered, failed}));
     assert r["plain"] == "1 name-only non-profit (not charities) also matches"
     assert "also" not in r["filtered"] and "charity filters don't apply" in r["filtered"]
     assert r["failed"].startswith("Could not load the name-only list (HTTP 503)")
+
+
+def _run_node(tmp_path, name, body):
+    script = tmp_path / name
+    script.write_text(body, encoding="utf-8")
+    out = subprocess.run(["node", str(script)], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_shortlist_csv_quotes_every_cell_and_disarms_formulas(tmp_path):
+    """Charity names are third-party text opened in a spreadsheet: a cell starting
+    with = + - @ would run as a formula, and a quote or comma would split a row."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    r = _run_node(tmp_path, "csv.js",
+        'const CRA_PAGE = "https://cra.example/", fmt = new Intl.NumberFormat("en-CA");\n'
+        'const REVENUE_LABEL = {under_50k: "Under $50k"}; let sinceFrom = 1990;\n'
+        + "\n".join(_js_function(code, n) for n in ("csvCell", "shortlistCsv", "revenueText", "staffText", "sinceText"))
+        + """
+const o = {bn: "123456789RR0001", name: '=HYPERLINK("x"), "Ltd"', legal_name: null, municipality: "St. Albert",
+  area: "metro_ring", category: "Welfare", theme: "Food banks", theme_group: "Health and social services",
+  revenue_band: "under_50k", has_paid_staff: "no", staff_full_time: null, staff_part_time: null,
+  listed_since: 1990, website: "-www.example.ca", flags: []};
+const text = shortlistCsv([o], "https://map.example/");
+console.log(JSON.stringify({text, cells: ["+1", "@a", "-2", "\\tx", "plain", null].map(csvCell)}));
+""")
+    assert r["cells"] == ['"\'+1"', '"\'@a"', '"\'-2"', '"\'\tx"', '"plain"', '""']
+    text = r["text"]
+    assert text.startswith("﻿") and text.endswith("\r\n")
+    rows = list(csv.reader(io.StringIO(text.lstrip("﻿"), newline="")))
+    assert rows[0] == ["Name", "Legal name", "Business number", "Municipality", "Area", "Category", "Theme",
+                       "Revenue", "Paid staff", "On CRA's list since", "Website", "CRA page", "Map link"]
+    assert rows[1] == ['\'=HYPERLINK("x"), "Ltd"', "", "123456789RR0001", "St. Albert", "Metro ring", "Welfare",
+                       "Health and social services › Food banks", "Under $50k", "No paid staff", "1990 or earlier",
+                       "'-www.example.ca", "https://cra.example/123456789RR0001", "https://map.example/#123456789RR0001"]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_a_shortlist_link_or_saved_list_drops_nothing_silently(tmp_path):
+    """Unknown, malformed and repeated BNs in a link or a saved list are counted,
+    not shown and not lost without a word; known ones keep their order."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    bns = [o["bn"] for o in json.loads((SITE / "data" / "orgs.json").read_text(encoding="utf-8"))["orgs"][:3]]
+    r = _run_node(tmp_path, "parse.js",
+        f"const byBn = new Map({json.dumps([[b, {}] for b in bns])});\n"
+        'const SHORTLIST_KEY = "shortlist:v1"; let shortlist = [], shortlistGone = 0, shortlistNotKept = false;\n'
+        "const store = {};\nconst localStorage = {getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }};\n"
+        + "\n".join(_js_function(code, n) for n in ("parseBns", "loadShortlist", "saveShortlist", "toggleShortlist"))
+        + f"""
+const [a, b, c] = {json.dumps(bns)};
+const link = parseBns(` ${{c}},${{a.toLowerCase()}},999999999RR0001,<script>,,${{c}}`);
+store[SHORTLIST_KEY] = [b, "000000000RR0000", a].join(",");
+loadShortlist();
+const loaded = {{list: [...shortlist], gone: shortlistGone}};
+toggleShortlist(c); toggleShortlist(b);
+console.log(JSON.stringify({{link, loaded, after: [...shortlist], saved: store[SHORTLIST_KEY], a, b, c}}));
+""")
+    a, b, c = r["a"], r["b"], r["c"]
+    assert r["link"] == {"bns": [c, a], "unknown": 2}
+    assert r["loaded"] == {"list": [b, a], "gone": 1}
+    assert r["after"] == [a, c] and r["saved"] == f"{a},{c}"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_the_shortlist_survives_a_browser_that_refuses_storage(tmp_path):
+    """Private modes can throw on localStorage; the list must still work for the
+    page's life and say it is not kept, not break the page."""
+    code = (SITE / "app.js").read_text(encoding="utf-8")
+    r = _run_node(tmp_path, "nostore.js",
+        'const byBn = new Map([["123456789RR0001", {}]]);\n'
+        'const SHORTLIST_KEY = "shortlist:v1"; let shortlist = [], shortlistGone = 0, shortlistNotKept = false;\n'
+        'const localStorage = {getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); }};\n'
+        + "\n".join(_js_function(code, n) for n in ("parseBns", "loadShortlist", "saveShortlist", "toggleShortlist"))
+        + '\nloadShortlist(); toggleShortlist("123456789RR0001");\nconsole.log(JSON.stringify({shortlist, shortlistNotKept}));\n')
+    assert r == {"shortlist": ["123456789RR0001"], "shortlistNotKept": True}
