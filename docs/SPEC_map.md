@@ -1,7 +1,8 @@
 # SPEC — Edmonton non-profit map, v1
 
-Scope locked with the owner on 2026-11-14. Nothing is built yet. The counts
-below were measured on 2026-11-14 from the publishers' files (see
+Scope locked with the owner on 2026-11-14; the site is live at
+https://peterfriedrich.github.io/edmonton-nonprofit-map/. The counts in §2 and
+§3 were measured on 2026-11-14 from the publishers' files (see
 `data/DATA.md`); they size the project and are not published numbers.
 
 ## 1. Purpose
@@ -147,6 +148,18 @@ gift partners. A giver with a blank or malformed donee number is flagged.
 Rejected: lines between every giver and donee on the map (two foundations
 give to 416 and 308 map charities, so the picture would be one tangle), exact
 dollar amounts, and listing recipients off the map by name.
+
+**Shortlist** (settled 2026-12-10). The step after finding a charity: the
+card has "Add to shortlist", and "Your shortlist (n)" lists the chosen
+charities with a CSV download (name, legal name, business number, place,
+category, theme, revenue, paid staff, list-since year, website, CRA page, map
+link) and a link, `?shortlist=BN,…`, that opens the same list in any browser as
+"Shared shortlist", with "Add these to my shortlist". The list is kept in the
+browser only; nothing is sent anywhere. A BN in a saved list or a link that is
+not on the current map is counted in a note, not dropped silently. Name-only
+non-profits have no card and cannot be shortlisted. Rejected: a mailing address
+on the card (a small charity's address is often a home) and a written guide to
+approaching a charity (wait until the map has been used).
 
 ## 5. Pro bono filters
 

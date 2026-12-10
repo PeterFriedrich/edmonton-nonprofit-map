@@ -70,6 +70,10 @@
   let colors = {};
   // The name-only tier (src/build_registry.py), fetched the first time it is needed.
   let registry = null, registryLoad = null, registryError = "";
+  // The visitor's shortlist (BNs, in the order added), kept in this browser only.
+  const SHORTLIST_KEY = "shortlist:v1";
+  let shortlist = [], shortlistGone = 0, shortlistNotKept = false;
+  let sharedList = null; // {bns, unknown} from a ?shortlist= link
 
   // ---- DOM helpers: text only -------------------------------------------------
   function el(tag, attrs, ...children) {
@@ -151,6 +155,135 @@
         .then(() => { if (!state.selected && (state.list === "registry" || state.q)) renderList(); });
     }
     return registryLoad;
+  }
+
+  // ---- shortlist --------------------------------------------------------------------
+  // BNs from a saved list or a ?shortlist= link: in order, once each, split into
+  // those on the map and a count of the rest, so none drop silently.
+  function parseBns(text) {
+    const seen = new Set(), bns = [];
+    let unknown = 0;
+    for (const raw of String(text || "").split(",")) {
+      const bn = raw.trim().toUpperCase();
+      if (!bn || seen.has(bn)) continue;
+      seen.add(bn);
+      if (byBn.has(bn)) bns.push(bn); else unknown += 1;
+    }
+    return { bns, unknown };
+  }
+  function loadShortlist() {
+    let text = "";
+    try { text = localStorage.getItem(SHORTLIST_KEY) || ""; } catch (_) { shortlistNotKept = true; }
+    const got = parseBns(text);
+    shortlist = got.bns; shortlistGone = got.unknown;
+  }
+  function saveShortlist() {
+    try { localStorage.setItem(SHORTLIST_KEY, shortlist.join(",")); } catch (_) { shortlistNotKept = true; }
+  }
+  function toggleShortlist(bn) {
+    const i = shortlist.indexOf(bn);
+    if (i >= 0) shortlist.splice(i, 1); else shortlist.push(bn);
+    saveShortlist();
+  }
+  function pageUrl() { return location.origin + location.pathname; }
+  function shortlistUrl(bns) { return pageUrl() + "?shortlist=" + bns.map(encodeURIComponent).join(","); }
+  // A spreadsheet runs a cell that starts like a formula, and these cells are
+  // charities' own text, so such a cell gets a leading apostrophe.
+  function csvCell(v) {
+    let t = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+  function shortlistCsv(list, base) {
+    const cols = [
+      ["Name", (o) => o.name], ["Legal name", (o) => o.legal_name], ["Business number", (o) => o.bn],
+      ["Municipality", (o) => o.municipality], ["Area", (o) => (o.area === "edmonton" ? "Edmonton" : "Metro ring")],
+      ["Category", (o) => o.category], ["Theme", (o) => (o.theme ? `${o.theme_group} › ${o.theme}` : "")],
+      ["Revenue", revenueText], ["Paid staff", staffText], ["On CRA's list since", sinceText],
+      ["Website", (o) => o.website], ["CRA page", (o) => CRA_PAGE + encodeURIComponent(o.bn)],
+      ["Map link", (o) => base + "#" + encodeURIComponent(o.bn)],
+    ];
+    // The byte-order mark makes Excel read the file as UTF-8 (accented names).
+    return "\ufeff" + [cols.map(([h]) => h), ...list.map((o) => cols.map(([, f]) => f(o)))]
+      .map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  }
+  function downloadCsv(text, filename) {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    const a = el("a", { href: url, download: filename, hidden: true });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  function openShortlist() {
+    if (state.selected) deselect();
+    state.list = "shortlist"; renderList(); draw();
+  }
+  function shortlistLine() {
+    return shortlist.length ? el("p", null, el("button", { type: "button", className: "link-button", onclick: openShortlist },
+      `Your shortlist (${fmt.format(shortlist.length)})`)) : null;
+  }
+  function dropSharedLink() {
+    sharedList = null;
+    try { history.replaceState(null, "", location.pathname); } catch (_) { /* file:// or sandboxed */ }
+  }
+  function shortlistControl(o) {
+    const on = shortlist.includes(o.bn);
+    const p = el("p", { className: "shortlist-control" },
+      el("button", { type: "button", className: "action-button", onclick: () => { toggleShortlist(o.bn); p.replaceWith(shortlistControl(o)); } },
+        on ? "Remove from shortlist" : "Add to shortlist"),
+      on ? el("span", { className: "meta" }, " On your shortlist. ") : null,
+      shortlist.length ? el("button", { type: "button", className: "link-button", onclick: openShortlist }, `View shortlist (${fmt.format(shortlist.length)})`) : null);
+    return p;
+  }
+  function renderShortlist() {
+    const shared = state.list === "shared";
+    const items = (shared ? sharedList.bns : shortlist).map((bn) => byBn.get(bn));
+    const back = () => { state.list = null; if (shared) dropSharedLink(); renderList(); };
+    results.append(el("button", { type: "button", className: "link-button back", onclick: back }, "← Back"),
+      el("h2", null, `${shared ? "Shared shortlist" : "Your shortlist"} (${fmt.format(items.length)})`));
+    const gone = shared ? sharedList.unknown : shortlistGone;
+    if (gone) {
+      add(results, el("p", { className: "note" }, shared
+        ? `${fmt.format(gone)} ${gone === 1 ? "entry" : "entries"} in this link ${gone === 1 ? "is not a charity" : "are not charities"} on this map, so ${gone === 1 ? "it is" : "they are"} left out.`
+        : `${fmt.format(gone)} saved ${gone === 1 ? "charity is" : "charities are"} no longer on this map (the data was updated), so ${gone === 1 ? "it was" : "they were"} taken off.`));
+    }
+    if (!shared && shortlistNotKept) {
+      add(results, el("p", { className: "note" }, "This browser is not keeping the shortlist, so it lasts only while this page is open. Copy the link below to keep it."));
+    }
+    if (!items.length) {
+      add(results, el("p", { className: "note" }, shared ? "None of the charities in this link are on this map." : "Nothing on it yet. Open a charity and choose “Add to shortlist”."));
+      return;
+    }
+    add(results, el("ul", { className: "list" }, items.map((o) => {
+      const li = orgButton(o);
+      if (!shared) {
+        li.classList.add("with-remove");
+        li.append(el("button", { type: "button", className: "link-button remove", "aria-label": `Remove ${o.name} from the shortlist`,
+          onclick: () => { toggleShortlist(o.bn); renderList(); } }, "Remove"));
+      }
+      return li;
+    })));
+    const link = shortlistUrl(items.map((o) => o.bn));
+    const field = el("input", { type: "text", readonly: true, value: link, "aria-label": "Link to this shortlist" });
+    const copied = el("span", { className: "note", role: "status" });
+    const copy = () => {
+      field.select();
+      const done = () => { copied.textContent = " Copied."; };
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => { copied.textContent = " Select the link and copy it."; });
+      else copied.textContent = " Select the link and copy it.";
+    };
+    add(results,
+      el("div", { className: "links" },
+        shared ? el("button", { type: "button", className: "action-button", onclick: () => {
+          for (const bn of sharedList.bns) if (!shortlist.includes(bn)) shortlist.push(bn);
+          saveShortlist(); dropSharedLink(); state.list = "shortlist"; renderList();
+        } }, "Add these to my shortlist") : null,
+        el("button", { type: "button", className: "action-button", onclick: () => downloadCsv(shortlistCsv(items, pageUrl()), "charity-shortlist.csv") }, "Download CSV"),
+        shared ? null : el("button", { type: "button", className: "link-button", onclick: () => {
+          if (!window.confirm(`Clear all ${items.length} from your shortlist?`)) return;
+          shortlist = []; saveShortlist(); renderList();
+        } }, "Clear")),
+      el("div", { className: "share" }, field, el("button", { type: "button", className: "action-button", onclick: copy }, "Copy link"), copied),
+      el("p", { className: "note" }, "The shortlist is kept in this browser only; nothing is sent anywhere. To pass it on, share the link or the CSV."));
   }
 
   // ---- map ------------------------------------------------------------------------
@@ -412,6 +545,7 @@
     card.hidden = true; results.hidden = false; clear(results);
     let items = null, title = null;
     if (state.list === "registry") return renderRegistry();
+    if (state.list === "shortlist" || state.list === "shared") return renderShortlist();
     if (state.list === "unplaced") {
       items = orgs.filter((o) => o.x === null && matches(o) && (!state.q || nameHit(o)));
       title = `${fmt.format(items.length)} charities not on the map`;
@@ -422,6 +556,7 @@
       items = orgs.filter((o) => matches(o) && (!state.q || nameHit(o)));
       title = `${fmt.format(items.length)} of ${fmt.format(orgs.length)} charities match`;
       results.append(el("h2", null, title));
+      add(results, shortlistLine());
       if (state.q) add(results, registryHint());
     } else {
       const unplaced = orgs.filter((o) => o.x === null).length;
@@ -433,6 +568,7 @@
           `${fmt.format(unplaced)} charities with no description, not on the map`)),
         el("p", null, el("button", { type: "button", className: "link-button", onclick: openRegistry },
           "Other registered non-profits that are not charities, name only")));
+      add(results, shortlistLine());
       return;
     }
     items.sort((a, b) => a.name.localeCompare(b.name, "en-CA"));
@@ -481,6 +617,7 @@
       el("div", { className: "links" },
         externalLink(CRA_PAGE + encodeURIComponent(o.bn), "CRA charity page"),
         o.website ? externalLink(o.website, "Website") : null),
+      shortlistControl(o),
     );
     add(card, el("h3", null, "What it does"));
     if (o.description) add(card, el("p", { className: "desc" }, o.description));
@@ -618,6 +755,9 @@
     sinceBands = makeSinceBands(sinceFrom, doc.source.list_year);
     $("retrieved").textContent = doc.source.cra_retrieved_utc.slice(0, 10);
     buildControls();
+    loadShortlist();
+    const sharedParam = new URLSearchParams(location.search).get("shortlist");
+    if (sharedParam !== null) { sharedList = parseBns(sharedParam); state.list = "shared"; }
     boxes(); readColors(); resize(false); updateStatus();
     const fromHash = hashBn();
     if (byBn.has(fromHash)) select(fromHash, true); else renderList();
