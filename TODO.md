@@ -27,7 +27,7 @@ the lines that pass.
 
 ### Housekeeping
 
-- [ ] **T-1. Decide whether to tell CRA's open-data team** about the three CRA rows in `docs/DATA_ISSUES.md` (CSV vs API, donee business numbers, the 0155 sub-codes). A draft is in `/home/opc/research/edmonton-nonprofit-map/`; all NOT SENT. The draft includes the on-map typo class found in the 2026-11-26 audit (`docs/FINDINGS_gift_links.md` L2).
+- [ ] **T-1. Decide whether to tell CRA's open-data team** about three CRA defects: CSV vs API, donee business numbers, the 0155 sub-codes. Tracked since 2026-12-29 on data-issues #13, #15 and #14 (`docs/DATA_ISSUES.md`), where the status lives. A draft is in `/home/opc/research/edmonton-nonprofit-map/`; not sent. The draft includes the on-map typo class found in the 2026-11-26 audit (`docs/FINDINGS_gift_links.md` L2).
 
 ### Later
 
