@@ -266,7 +266,7 @@ the point: it shows the owner a gap, such as `master` with no required check.
 | | Commit each working unit | adopted: `CLAUDE.md` §"Session Management" (habit) |
 | The PR | A fresh branch from `origin/master` per PR | adopted: `.githooks/pre-push` blocks pushes to a merged PR's branch |
 | | `Code review:` line in the description | adopted: `scripts/check_pr_body.py` in `tests.yml` |
-| | Pre-existing findings go to `TODO.md` or a ledger, not this PR | adopted: habit; data findings go to `docs/DATA_ISSUES.md` |
+| | Pre-existing findings go to `TODO.md` or a ledger, not this PR | adopted: habit; upstream data defects go to the `data-issues` repo (`docs/DATA_ISSUES.md`) |
 | | A bug-fix PR names its cause | adopted: habit (no bug-fix PR yet) |
 | | The description carries `Tested:` and `Undo:` | adopted: habit (PRs #3, #5) |
 | | `Risk:` tier set by this repo's path list (list them) | adopted: template defaults, plus high for `config/boundary.json` (decides which orgs are in the map) and any `src/` code that writes an output file (the no-director-names rule, `docs/SPEC_map.md` §6) |
@@ -281,4 +281,4 @@ the point: it shows the owner a gap, such as `master` with no required check.
 | | Seen before the public build | no: one person; the check is `python scripts/build_site.py` served locally and looked at in a browser before the PR |
 | | Watch and roll back | adopted: a failed Pages run emails the owner; roll back with `git revert`, whose push redeploys. A browser check of the built output in CI is later: the first bug a unit test missed |
 | | Fixes after a merge are counted (the guardrail) | later: the first published output |
-| | Upstream data defects logged in `docs/DATA_ISSUES.md` | adopted: one row so far (CRA CSV vs datastore API, NOT SENT) |
+| | Upstream data defects logged in `docs/DATA_ISSUES.md` | adopted: as issues in the `data-issues` repo since 2026-12-29; the file is a pointer |
